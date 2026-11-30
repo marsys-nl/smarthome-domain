@@ -31,6 +31,10 @@ sealed interface Entity {
             find(query = query) as? C
     }
 
+    /*
+     * Actions
+     */
+
     interface Action {
         val entity: EntityIdentifier
     }
