@@ -7,6 +7,15 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     abstract val context: Context
     abstract val type: Type<S>
 
+    @Suppress("UNCHECKED_CAST")
+    fun matches(other: Capability<*, *>): Boolean =
+        type == other.type &&
+            context == other.context &&
+            matches(other.current as T)
+
+    protected open fun matches(other: T): Boolean =
+        current == other
+
     protected abstract fun updateWith(
         value: T,
         context: Context,

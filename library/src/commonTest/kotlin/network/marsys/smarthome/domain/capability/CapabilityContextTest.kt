@@ -209,14 +209,14 @@ private data object Fourth : Capability.Context.Element, Capability.Context.Key<
         get() = Fourth
 }
 
-private data class Channel(val number: Int) : Capability.Context.Element {
+internal data class Channel(val number: Int) : Capability.Context.Element {
     override val key: Capability.Context.Key<Channel>
         get() = Key
 
     data object Key : Capability.Context.Key<Channel>
 }
 
-private data class Endpoint(val name: String) : Capability.Context.Element {
+internal data class Endpoint(val name: String) : Capability.Context.Element {
     override val key: Capability.Context.Key<*>
         get() = Key
 
