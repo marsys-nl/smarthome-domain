@@ -58,9 +58,7 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
                 takeIf { this.key == key } as? E
 
             override fun plus(context: Context): Context =
-                context.fold(this as Context) { accumulator, element ->
-                    CombinedContext(accumulator, element)
-                }
+                CombinedContext.combine(left = this, right = context)
 
             override fun <R> fold(initial: R, operation: (R, Element) -> R): R =
                 operation(initial, this)
@@ -81,30 +79,45 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
          * Represents a context that combines multiple elements into a single context.
          */
         private class CombinedContext(
-            private val left: Context,
-            private val element: Element,
+            private val elements: Map<Key<*>, Element>,
         ) : Context {
-            override fun <E : Element> get(key: Key<E>): E? {
-                var current: Context = this
+            @Suppress("UNCHECKED_CAST")
+            override fun <E : Element> get(key: Key<E>): E? =
+                elements[key] as E?
 
-                while (true) {
-                    current = when (current) {
-                        is CombinedContext ->
-                            current.element[key]?.let { return it } ?: current.left
+            override fun plus(context: Context): Context =
+                combine(left = this, right = context)
 
-                        else ->
-                            return current[key]
+            override fun <R> fold(initial: R, operation: (R, Element) -> R): R =
+                elements.values.fold(
+                    initial = initial,
+                    operation = operation,
+                )
+
+            override fun equals(other: Any?): Boolean =
+                other is CombinedContext && elements == other.elements
+
+            override fun hashCode(): Int =
+                elements.hashCode()
+
+            companion object {
+                fun combine(left: Context, right: Context): Context {
+                    val elements = buildMap {
+                        left.fold(Unit) { _, element ->
+                            put(element.key, element)
+                        }
+
+                        right.fold(Unit) { _, element ->
+                            put(element.key, element)
+                        }
+                    }
+
+                    return when (elements.size) {
+                        1 -> elements.values.single()
+                        else -> CombinedContext(elements = elements)
                     }
                 }
             }
-
-            override fun plus(context: Context): Context =
-                context.fold(this as Context) { accumulator, element ->
-                    CombinedContext(accumulator, element)
-                }
-
-            override fun <R> fold(initial: R, operation: (R, Element) -> R): R =
-                operation(left.fold(initial, operation), element)
         }
     }
 
