@@ -1,6 +1,5 @@
 package network.marsys.smarthome.domain.capability
 
-import network.marsys.smarthome.domain.entity.Entity
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 import network.marsys.smarthome.domain.unit.Dimension
 import network.marsys.smarthome.domain.unit.Quantity
@@ -22,7 +21,13 @@ data class Brightness(
         override val entity: EntityIdentifier,
         val brightness: Quantity<Dimension.Ratio>,
         override val context: Context = Context.Empty,
-    ) : Action
+    ) : Action.Stateful<Brightness> {
+        override val desired: Brightness
+            get() = Brightness(
+                current = brightness,
+                context = context,
+            )
+    }
 
     companion object : Type<Brightness>
 }

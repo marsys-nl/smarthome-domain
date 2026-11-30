@@ -24,6 +24,10 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
 
     interface Action : Entity.Action {
         val context: Context
+
+        interface Stateful<C : Capability<*, *>> : Action {
+            val desired: C
+        }
     }
 
     /*
