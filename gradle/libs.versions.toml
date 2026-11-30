@@ -1,12 +1,12 @@
 [versions]
-smarthome-domain = "2026.11.1-SNAPSHOT"
+smarthome-domain = "2026.11.1"
 
 detekt = "2.0.0-alpha.6"
 
 jvm-toolchain = "21"
 
 kotlin = "2.4.21"
-kotlin-expect = "0.3-SNAPSHOT"
+kotlin-expect = "0.3"
 kotlin-kover = "0.9.11"
 
 ktlint = "1.8.0"
