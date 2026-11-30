@@ -4,7 +4,10 @@ import de.infix.testBalloon.framework.core.testSuite
 import dev.nmarsman.expect.api.expectThat
 import dev.nmarsman.expect.assertions.isA
 import dev.nmarsman.expect.assertions.isEqualTo
+import dev.nmarsman.expect.assertions.isFalse
+import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.entity.EntityIdentifier
+import network.marsys.smarthome.domain.unit.fraction
 import network.marsys.smarthome.domain.unit.percent
 
 val BrightnessTest by testSuite(
@@ -62,5 +65,41 @@ val BrightnessTest by testSuite(
 
         expectThat(action)
             .isA<Brightness.SetBrightness>()
+    }
+
+    testSuite(
+        name = "Matching brightness values",
+    ) {
+        test(name = "Brightness with identical percentages should match") {
+            expectThat(
+                subject = Brightness(current = 75.percent)
+                    .matches(other = Brightness(current = 75.percent)),
+            ).isTrue()
+        }
+
+        test(name = "Brightness expressed in equivalent units should match") {
+            val first = Brightness(current = 75.percent)
+            val second = Brightness(current = 0.75.fraction)
+
+            expectThat(first.matches(other = second))
+                .isTrue()
+
+            expectThat(second.matches(other = first))
+                .isTrue()
+        }
+
+        test(name = "Brightness expressed in different values should not match") {
+            expectThat(
+                subject = Brightness(current = 75.percent)
+                    .matches(other = Brightness(current = 80.percent)),
+            ).isFalse()
+        }
+
+        test(name = "Matching brightness should not implicitly round values") {
+            expectThat(
+                subject = Brightness(current = 75.percent)
+                    .matches(other = Brightness(current = 75.197.percent)),
+            ).isFalse()
+        }
     }
 }

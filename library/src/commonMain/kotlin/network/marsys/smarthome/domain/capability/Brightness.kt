@@ -11,6 +11,9 @@ data class Brightness(
     override val type: Type<Brightness>
         get() = Brightness
 
+    override fun matches(other: Quantity<Dimension.Ratio>): Boolean =
+        current.compareTo(other) == 0
+
     override fun updateWith(value: Quantity<Dimension.Ratio>, context: Context) =
         copy(
             current = value,
