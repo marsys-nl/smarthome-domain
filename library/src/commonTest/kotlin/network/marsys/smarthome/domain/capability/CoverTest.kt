@@ -15,6 +15,7 @@ import network.marsys.smarthome.domain.capability.Movement.Direction
 import network.marsys.smarthome.domain.entity.Blind
 import network.marsys.smarthome.domain.entity.Cover.Control
 import network.marsys.smarthome.domain.entity.Curtain
+import network.marsys.smarthome.domain.entity.Light
 import network.marsys.smarthome.domain.entity.Shutter
 import network.marsys.smarthome.domain.unit.percent
 
@@ -171,6 +172,38 @@ val CoverTest by testSuite(
                 expectThrows<IllegalStateException> { control.updateWith(capability = update) }
                     .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Cover.Control.WithPosition'")
             }
+
+            test(name = "Updating a position capability with an invalid context fails") {
+                val control = Control.WithPosition(
+                    position = required(Position(current = 50.percent)),
+                    movement = optional(null),
+                )
+
+                val update = Position(
+                    current = 25.percent,
+                    context = Channel(1),
+                )
+
+                expectThrows<IllegalStateException> {
+                    control.updateWith(capability = update)
+                }
+            }
+
+            test(name = "Updating an unsupported movement capability with an invalid context fails") {
+                val control = Control.WithPosition(
+                    position = required(Position(current = 50.percent)),
+                    movement = optional(null),
+                )
+
+                val update = Movement(
+                    current = Direction.Opening,
+                    context = Channel(1),
+                )
+
+                expectThrows<IllegalStateException> {
+                    control.updateWith(capability = update)
+                }
+            }
         }
     }
 
@@ -240,6 +273,38 @@ val CoverTest by testSuite(
 
                 expectThrows<IllegalStateException> { control.updateWith(capability = update) }
                     .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Cover.Control.WithoutPosition'")
+            }
+
+            test(name = "Updating a position capability with an invalid context fails") {
+                val control = Control.WithoutPosition(
+                    opened = required(Opened(current = true)),
+                    movement = optional(null),
+                )
+
+                val update = Opened(
+                    current = false,
+                    context = Channel(1),
+                )
+
+                expectThrows<IllegalStateException> {
+                    control.updateWith(capability = update)
+                }
+            }
+
+            test(name = "Updating an unsupported movement capability with an invalid context fails") {
+                val control = Control.WithoutPosition(
+                    opened = required(Opened(current = true)),
+                    movement = optional(null),
+                )
+
+                val update = Movement(
+                    current = Direction.Opening,
+                    context = Channel(1),
+                )
+
+                expectThrows<IllegalStateException> {
+                    control.updateWith(capability = update)
+                }
             }
         }
     }

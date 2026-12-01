@@ -14,6 +14,7 @@ import network.marsys.smarthome.domain.capability.Brightness
 import network.marsys.smarthome.domain.capability.Capability
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.OnOff
 import network.marsys.smarthome.domain.unit.percent
@@ -207,6 +208,75 @@ val LightTest by testSuite(
 
             expectThrows<IllegalStateException> { state.updateWith(capability = update) }
                 .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Light.State.Known'")
+        }
+
+        test(name = "Updating an on-off capability with an invalid context fails") {
+            val state = Light.State.Known(
+                onOff = required(OnOff(current = true)),
+                brightness = optional(null),
+            )
+
+            val update = OnOff(
+                current = false,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating an unsupported brightness capability with an invalid context fails") {
+            val state = Light.State.Known(
+                onOff = required(OnOff(current = true)),
+                brightness = optional(null),
+            )
+
+            val update = Brightness(
+                current = 25.percent,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+    }
+
+    testSuite(
+        name = "Capability context validation",
+    ) {
+        test(name = "Creating a light with a contextual on off capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Light.State.Known(
+                    onOff = required(OnOff(current = true) with Channel(1)),
+                    brightness = Capability.Unsupported,
+                )
+            }
+        }
+
+        test(name = "Creating a light with a contextual brightness capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Light.State.Known(
+                    onOff = required(OnOff(current = true)),
+                    brightness = optional(Brightness(current = 75.percent) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Copying a light with an invalid capability context should fail") {
+            val state = Light.State.Known(
+                onOff = required(OnOff(current = true)),
+                brightness = Capability.Unsupported,
+            )
+
+            expectThrows<IllegalArgumentException> {
+                state.copy(
+                    onOff = required(
+                        value = OnOff(current = false) with Channel(1),
+                    ),
+                )
+            }
         }
     }
 }

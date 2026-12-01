@@ -14,6 +14,7 @@ import network.marsys.smarthome.domain.capability.Brightness
 import network.marsys.smarthome.domain.capability.Capability
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.ChildLock
 import network.marsys.smarthome.domain.capability.MeasureDataSize
 import network.marsys.smarthome.domain.capability.MeasureLoad
@@ -26,6 +27,7 @@ import network.marsys.smarthome.domain.capability.ThermostatMode.Mode
 import network.marsys.smarthome.domain.capability.ThermostatStatus
 import network.marsys.smarthome.domain.capability.WindowDetection
 import network.marsys.smarthome.domain.capability.with
+import network.marsys.smarthome.domain.entity.Thermostat.TemperatureType
 import network.marsys.smarthome.domain.unit.celsius
 import network.marsys.smarthome.domain.unit.gigabytes
 import network.marsys.smarthome.domain.unit.percent
@@ -85,7 +87,7 @@ val ThermostatTest by testSuite(
                     onOff = required(OnOff(current = true)),
                     mode = required(ThermostatMode(current = Mode.Heat)),
                     targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 20.celsius)),
+                    currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
                 ),
             )
 
@@ -101,7 +103,7 @@ val ThermostatTest by testSuite(
                     onOff = required(OnOff(current = true)),
                     mode = required(ThermostatMode(current = Mode.Auto)),
                     targetTemperature = required(TargetTemperature(current = 20.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 25.celsius)),
+                    currentTemperature = required(MeasureTemperature(current = 25.celsius) with TemperatureType.Current),
                 ),
             )
 
@@ -141,7 +143,7 @@ val ThermostatTest by testSuite(
                     onOff = required(OnOff(current = true)),
                     mode = required(ThermostatMode(current = Mode.Cool)),
                     targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 20.celsius)),
+                    currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
                 ),
             )
 
@@ -179,7 +181,7 @@ val ThermostatTest by testSuite(
                 onOff = required(OnOff(current = true)),
                 mode = required(ThermostatMode(current = Mode.Auto)),
                 targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                currentTemperature = required(MeasureTemperature(current = 20.celsius)),
+                currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
             )
 
             expectThat(state)
@@ -197,30 +199,23 @@ val ThermostatTest by testSuite(
                 .isA<TargetTemperature>()
         }
 
-        test(name = "Getting temperature capability from known state without context fails") {
-            val state = Thermostat.known()
-
-            expectThrows<IllegalStateException> { state.get(MeasureTemperature) }
-                .hasMessage("Context is required for 'measure temperature' capability")
-        }
-
         test(name = "Getting current temperature capability from known state succeeds") {
             val state = Thermostat.known(
-                currentTemperature = required(MeasureTemperature(current = 21.celsius)),
+                currentTemperature = required(MeasureTemperature(current = 21.celsius) with TemperatureType.Current),
             )
 
             expectThat(state)
-                .get { get(MeasureTemperature with Thermostat.TemperatureType.Current) }
+                .get { get(MeasureTemperature with TemperatureType.Current) }
                 .isA<MeasureTemperature>()
         }
 
         test(name = "Getting outdoor temperature capability from known state succeeds") {
             val state = Thermostat.known(
-                outdoorTemperature = optional(MeasureTemperature(current = 21.celsius)),
+                outdoorTemperature = optional(MeasureTemperature(current = 21.celsius) with TemperatureType.Outdoor),
             )
 
             expectThat(state)
-                .get { get(MeasureTemperature with Thermostat.TemperatureType.Outdoor) }
+                .get { get(MeasureTemperature with TemperatureType.Outdoor) }
                 .isA<MeasureTemperature>()
         }
 
@@ -230,7 +225,7 @@ val ThermostatTest by testSuite(
             )
 
             expectThat(state)
-                .get { get(MeasureTemperature with Thermostat.TemperatureType.Outdoor) }
+                .get { get(MeasureTemperature with TemperatureType.Outdoor) }
                 .isNull()
         }
 
@@ -354,9 +349,9 @@ val ThermostatTest by testSuite(
         }
 
         test(name = "Updating the current temperature capability succeeds") {
-            val update = MeasureTemperature(current = 25.celsius) with Thermostat.TemperatureType.Current
+            val update = MeasureTemperature(current = 25.celsius) with TemperatureType.Current
             val state = Thermostat.known(
-                currentTemperature = required(MeasureTemperature(current = 30.celsius)),
+                currentTemperature = required(MeasureTemperature(current = 30.celsius) with TemperatureType.Current),
             )
 
             val updated = state.updateWith(capability = update)
@@ -371,9 +366,9 @@ val ThermostatTest by testSuite(
         }
 
         test(name = "Updating the outdoor temperature capability succeeds when it is available") {
-            val update = MeasureTemperature(current = 25.celsius) with Thermostat.TemperatureType.Outdoor
+            val update = MeasureTemperature(current = 25.celsius) with TemperatureType.Outdoor
             val state = Thermostat.known(
-                outdoorTemperature = optional(MeasureTemperature(current = 30.celsius)),
+                outdoorTemperature = optional(MeasureTemperature(current = 30.celsius) with TemperatureType.Outdoor),
             )
 
             val updated = state.updateWith(capability = update)
@@ -388,7 +383,7 @@ val ThermostatTest by testSuite(
         }
 
         test(name = "Updating the outdoor temperature capability keeps the capability as unsupported") {
-            val update = MeasureTemperature(current = 25.celsius) with Thermostat.TemperatureType.Outdoor
+            val update = MeasureTemperature(current = 25.celsius) with TemperatureType.Outdoor
             val state = Thermostat.known(
                 outdoorTemperature = optional(null),
             )
@@ -504,6 +499,177 @@ val ThermostatTest by testSuite(
             expectThrows<IllegalStateException> { state.updateWith(capability = update) }
                 .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Thermostat.State.Known'")
         }
+
+        test(name = "Updating a child lock capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = ChildLock(
+                current = false,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating an on-off capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = OnOff(
+                current = false,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a measure temperature capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = MeasureTemperature(
+                current = 21.celsius,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a scheduled mode capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = ScheduledMode(
+                current = true,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a target temperature capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = TargetTemperature(
+                current = 21.celsius,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a thermostat mode capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = ThermostatMode(
+                current = Mode.Auto,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a window detection capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = WindowDetection(
+                current = true,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+    }
+
+    testSuite(
+        name = "Capability context validation",
+    ) {
+        test(name = "Creating a thermostat with a contextual child lock capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    childLock = optional(ChildLock(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual mode capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    mode = required(ThermostatMode(current = Mode.Heat) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual on off capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    onOff = required(OnOff(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual scheduled mode capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    scheduledMode = optional(ScheduledMode(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual target temperature capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    targetTemperature = required(TargetTemperature(current = 20.celsius) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual window detection capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    windowDetection = optional(WindowDetection(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a different contextual current temperature capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    currentTemperature = required(MeasureTemperature(current = 23.celsius) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a different contextual outdoor temperature capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    outdoorTemperature = optional(MeasureTemperature(current = 23.celsius) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Copying a thermostat with an invalid capability context should fail") {
+            val state = Thermostat.known()
+
+            expectThrows<IllegalArgumentException> {
+                state.copy(
+                    onOff = required(
+                        value = OnOff(current = false) with Channel(1),
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -511,7 +677,8 @@ private fun Thermostat.Companion.known(
     onOff: Capability.Required<OnOff> = required(OnOff(current = true)),
     mode: Capability.Required<ThermostatMode> = required(ThermostatMode(current = Mode.Heat)),
     targetTemperature: Capability.Required<TargetTemperature> = required(TargetTemperature(current = 20.celsius)),
-    currentTemperature: Capability.Required<MeasureTemperature> = required(MeasureTemperature(current = 23.celsius)),
+    currentTemperature: Capability.Required<MeasureTemperature> =
+        required(MeasureTemperature(current = 23.celsius) with TemperatureType.Current),
     outdoorTemperature: Capability.Optional<MeasureTemperature> = optional(null),
     childLock: Capability.Optional<ChildLock> = optional(ChildLock(current = true)),
     scheduledMode: Capability.Optional<ScheduledMode> = optional(ScheduledMode(current = true)),

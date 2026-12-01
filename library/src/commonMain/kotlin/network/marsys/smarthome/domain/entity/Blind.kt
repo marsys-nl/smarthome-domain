@@ -1,9 +1,12 @@
 package network.marsys.smarthome.domain.entity
 
 import network.marsys.smarthome.domain.capability.Capability
+import network.marsys.smarthome.domain.capability.Capability.Context
 import network.marsys.smarthome.domain.capability.Movement
 import network.marsys.smarthome.domain.capability.Opened
 import network.marsys.smarthome.domain.capability.Position
+import network.marsys.smarthome.domain.capability.capabilitiesOf
+import network.marsys.smarthome.domain.capability.require
 import network.marsys.smarthome.domain.zone.ZoneIdentifier
 
 data class Blind(
@@ -21,12 +24,22 @@ data class Blind(
         data class Known(
             override val control: Control,
         ) : State, Cover.State.Known {
+            override val capabilities: Collection<Capability<*, *>> =
+                control.capabilities
+
             override fun updateWith(capability: Capability<*, *>): Entity.State.Known =
                 when (capability) {
-                    is Movement -> copy(control = control.updateWith(capability))
-                    is Opened -> copy(control = control.updateWith(capability))
-                    is Position -> copy(control = control.updateWith(capability))
-                    else -> unsupportedCapabilityError(capability = capability)
+                    is Movement ->
+                        copy(control = control.updateWith(capability))
+
+                    is Opened ->
+                        copy(control = control.updateWith(capability))
+
+                    is Position ->
+                        copy(control = control.updateWith(capability))
+
+                    else ->
+                        unsupportedCapabilityError(capability = capability)
                 }
         }
 

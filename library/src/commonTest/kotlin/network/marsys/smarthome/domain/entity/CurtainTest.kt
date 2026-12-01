@@ -10,6 +10,7 @@ import dev.nmarsman.expect.assertions.isNull
 import network.marsys.smarthome.domain.TranslationKey
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.Movement
 import network.marsys.smarthome.domain.capability.Movement.Direction
@@ -152,6 +153,61 @@ val CurtainTest by testSuite(
 
             expectThrows<IllegalStateException> { state.updateWith(capability = update) }
                 .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Curtain.State.Known'")
+        }
+    }
+
+    testSuite(
+        name = "Capability context validation",
+    ) {
+        test(name = "Creating a curtain with a contextual opened capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Curtain.State.Known(
+                    control = Control.WithoutPosition(
+                        opened = required(Opened(current = true) with Channel(1)),
+                        movement = optional(Movement(current = Direction.Idle)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a curtain with a contextual movement capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Curtain.State.Known(
+                    control = Control.WithoutPosition(
+                        opened = required(Opened(current = true)),
+                        movement = optional(Movement(current = Direction.Idle) with Channel(1)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a curtain with a contextual position capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Curtain.State.Known(
+                    control = Control.WithPosition(
+                        position = required(Position(current = 50.percent) with Channel(1)),
+                        movement = optional(Movement(current = Direction.Idle)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Copying a curtain with an invalid capability context should fail") {
+            val state = Curtain.State.Known(
+                control = Control.WithoutPosition(
+                    opened = required(Opened(current = true)),
+                    movement = optional(Movement(current = Direction.Idle)),
+                ),
+            )
+
+            expectThrows<IllegalArgumentException> {
+                state.copy(
+                    control = Control.WithoutPosition(
+                        opened = required(Opened(current = true) with Channel(1)),
+                        movement = optional(Movement(current = Direction.Idle)),
+                    ),
+                )
+            }
         }
     }
 }
