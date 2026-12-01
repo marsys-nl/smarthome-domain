@@ -1,7 +1,10 @@
 package network.marsys.smarthome.domain.entity
 
 import network.marsys.smarthome.domain.capability.Capability
+import network.marsys.smarthome.domain.capability.Capability.Context
 import network.marsys.smarthome.domain.capability.OnOff
+import network.marsys.smarthome.domain.capability.capabilitiesOf
+import network.marsys.smarthome.domain.capability.require
 import network.marsys.smarthome.domain.zone.ZoneIdentifier
 
 data class Speaker(
@@ -19,17 +22,23 @@ data class Speaker(
         data class Known(
             val onOff: Capability.Required<OnOff>,
         ) : State, Entity.State.Known {
-            override fun find(query: Capability.Query<*>): Capability<*, *>? =
-                when (query.type) {
-                    OnOff -> onOff.value
-                    else -> null
-                }
+            override val capabilities: Collection<Capability<*, *>> =
+                capabilitiesOf(
+                    onOff,
+                )
+
+            init {
+                onOff.require(expected = Context.Empty)
+            }
 
             override fun updateWith(
                 capability: Capability<*, *>,
             ): State = when (capability) {
-                is OnOff -> copy(onOff = onOff.updateWith(capability = capability))
-                else -> unsupportedCapabilityError(capability = capability)
+                is OnOff if capability.context == Context.Empty ->
+                    copy(onOff = onOff.updateWith(capability = capability))
+
+                else ->
+                    unsupportedCapabilityError(capability = capability)
             }
         }
 

@@ -19,7 +19,15 @@ sealed interface Entity {
         fun find(query: Capability.Query<*>): Capability<*, *>?
         fun updateWith(capability: Capability<*, *>): State
 
-        sealed interface Known : State
+        sealed interface Known : State {
+            val capabilities: Collection<Capability<*, *>>
+
+            override fun find(query: Capability.Query<*>): Capability<*, *>? = capabilities
+                .firstOrNull {
+                    it.type == query.type &&
+                        it.context == query.context
+                }
+        }
 
         sealed interface Unknown : State {
             override fun find(query: Capability.Query<*>): Capability<*, *>? = null

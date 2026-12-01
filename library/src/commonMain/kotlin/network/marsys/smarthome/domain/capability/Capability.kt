@@ -53,7 +53,7 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         operator fun plus(context: Context): Context
 
         operator fun contains(element: Element): Boolean =
-            get(element.key) != null
+            get(element.key) == element
 
         fun <R> fold(initial: R, operation: (R, Element) -> R): R
 
@@ -235,3 +235,17 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
 
 infix fun <C : Capability<*, *>> Capability.Type<C>.with(context: Capability.Context): Capability.Query<C> =
     Capability.Query(type = this, context = context)
+
+internal fun Capability.Constraint<*>.require(expected: Capability.Context) {
+    if (this is Capability.Present<*>) {
+        require(value.context == expected) {
+            "Capability '${value.type}' requires context '$expected', " +
+                "but received '${value.context}'."
+        }
+    }
+}
+
+internal fun capabilitiesOf(vararg capabilities: Capability.Constraint<*>): List<Capability<*, *>> =
+    capabilities
+        .filterIsInstance<Capability.Present<*>>()
+        .map { it.value }

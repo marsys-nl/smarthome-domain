@@ -14,6 +14,7 @@ import network.marsys.smarthome.domain.capability.Brightness
 import network.marsys.smarthome.domain.capability.Capability
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureDataSize
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.MeasureTemperature
@@ -87,13 +88,6 @@ val SystemTest by testSuite(
             expectThat(state)
                 .get { get(MeasureTemperature) }
                 .isNull()
-        }
-
-        test(name = "Getting 'measure data size' capability from known state without context fails") {
-            val state = System.known()
-
-            expectThrows<IllegalStateException> { state.get(MeasureDataSize) }
-                .hasMessage("Context is required for 'measure data size' capability")
         }
 
         test(name = "Getting 'measure data size' with total memory type context capability from known state succeeds") {
@@ -255,6 +249,125 @@ val SystemTest by testSuite(
             expectThrows<IllegalStateException> { state.updateWith(capability = update) }
                 .hasMessage("Unsupported 'OnOff' capability provided for 'System.State.Known'")
         }
+
+        test(name = "Updating a measure data size capability with an invalid context fails") {
+            val state = System.known()
+
+            val update = MeasureDataSize(
+                current = 4.gigabytes,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a measure load capability with an invalid context fails") {
+            val state = System.known()
+
+            val update = MeasureLoad(
+                current = 21.percent,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
+        test(name = "Updating a measure temperature capability with an invalid context fails") {
+            val state = System.known()
+
+            val update = MeasureTemperature(
+                current = 21.celsius,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+    }
+
+    testSuite(
+        name = "Capability context validation",
+    ) {
+        test(name = "Creating a system with a contextual processor load capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    processor = System.processor(
+                        load = required(MeasureLoad(current = 75.percent) with Channel(1)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a system with a contextual processor temperature capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    processor = System.processor(
+                        temperature = optional(MeasureTemperature(current = 25.celsius) with Channel(1)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a system with a different contextual memory total capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    memory = System.memory(
+                        total = required(MeasureDataSize(current = 16.gigabytes) with Channel(1)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a system with a different contextual memory available capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    memory = System.memory(
+                        available = required(MeasureDataSize(current = 16.gigabytes) with Channel(1)),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a system with a different contextual memory swap total capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    memory = System.memory(
+                        swap = System.swap(
+                            total = required(MeasureDataSize(current = 16.gigabytes) with Channel(1)),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Creating a system with a different contextual memory swap available capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                System.known(
+                    memory = System.memory(
+                        swap = System.swap(
+                            available = required(MeasureDataSize(current = 16.gigabytes) with Channel(1)),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        test(name = "Copying a system with an invalid capability context should fail") {
+            val state = System.known()
+
+            expectThrows<IllegalArgumentException> {
+                state.copy(
+                    processor = System.processor(
+                        temperature = optional(MeasureTemperature(current = 25.celsius) with Channel(1)),
+                    ),
+                )
+            }
+        }
     }
 }
 
@@ -313,8 +426,10 @@ private fun System.Companion.processor(
 )
 
 private fun System.Companion.memory(
-    total: Capability.Required<MeasureDataSize> = required(MeasureDataSize(current = 8.gigabytes)),
-    available: Capability.Required<MeasureDataSize> = required(MeasureDataSize(current = 4.gigabytes)),
+    total: Capability.Required<MeasureDataSize> =
+        required(MeasureDataSize(current = 8.gigabytes) with System.MemoryType.Total),
+    available: Capability.Required<MeasureDataSize> =
+        required(MeasureDataSize(current = 4.gigabytes) with System.MemoryType.Available),
     swap: System.Memory.Swap = System.swap(),
 ) = System.Memory(
     total = total,
@@ -323,8 +438,10 @@ private fun System.Companion.memory(
 )
 
 private fun System.Companion.swap(
-    total: Capability.Required<MeasureDataSize> = required(MeasureDataSize(current = 2.gigabytes)),
-    available: Capability.Required<MeasureDataSize> = required(MeasureDataSize(current = 1.gigabytes)),
+    total: Capability.Required<MeasureDataSize> =
+        required(MeasureDataSize(current = 2.gigabytes) with System.MemoryType.SwapTotal),
+    available: Capability.Required<MeasureDataSize> =
+        required(MeasureDataSize(current = 1.gigabytes) with System.MemoryType.SwapAvailable),
 ) = System.Memory.Swap(
     total = total,
     available = available,

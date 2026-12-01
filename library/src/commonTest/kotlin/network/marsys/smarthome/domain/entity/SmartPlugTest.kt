@@ -12,6 +12,7 @@ import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.TranslationKey
 import network.marsys.smarthome.domain.capability.Brightness
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.OnOff
 import network.marsys.smarthome.domain.unit.percent
@@ -149,6 +150,47 @@ val SmartPlugTest by testSuite(
 
             expectThrows<IllegalStateException> { state.updateWith(capability = update) }
                 .hasMessage("Unsupported 'Brightness' capability provided for 'SmartPlug.State.Known'")
+        }
+
+        test(name = "Updating an on-off capability with an invalid context fails") {
+            val state = SmartPlug.State.Known(
+                onOff = required(OnOff(current = true)),
+            )
+
+            val update = OnOff(
+                current = false,
+                context = Channel(1),
+            )
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+    }
+
+    testSuite(
+        name = "Capability context validation",
+    ) {
+        test(name = "Creating a smart plug with a contextual on off capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                SmartPlug.State.Known(
+                    onOff = required(OnOff(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Copying a smart plug with an invalid capability context should fail") {
+            val state = SmartPlug.State.Known(
+                onOff = required(OnOff(current = true)),
+            )
+
+            expectThrows<IllegalArgumentException> {
+                state.copy(
+                    onOff = required(
+                        value = OnOff(current = false) with Channel(1),
+                    ),
+                )
+            }
         }
     }
 }

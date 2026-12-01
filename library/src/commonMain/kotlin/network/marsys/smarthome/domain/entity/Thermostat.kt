@@ -10,6 +10,8 @@ import network.marsys.smarthome.domain.capability.TargetTemperature
 import network.marsys.smarthome.domain.capability.ThermostatMode
 import network.marsys.smarthome.domain.capability.ThermostatStatus
 import network.marsys.smarthome.domain.capability.WindowDetection
+import network.marsys.smarthome.domain.capability.capabilitiesOf
+import network.marsys.smarthome.domain.capability.require
 import network.marsys.smarthome.domain.zone.ZoneIdentifier
 
 data class Thermostat(
@@ -35,6 +37,19 @@ data class Thermostat(
             val windowDetection: Capability.Optional<WindowDetection> = Capability.Unsupported,
             val scheduledMode: Capability.Optional<ScheduledMode> = Capability.Unsupported,
         ) : State, Entity.State.Known {
+            override val capabilities: Collection<Capability<*, *>> =
+                capabilitiesOf(
+                    childLock,
+                    mode,
+                    onOff,
+                    scheduledMode,
+                    status,
+                    temperatures.current,
+                    temperatures.outdoor,
+                    temperatures.target,
+                    windowDetection,
+                )
+
             val status: Capability.Computed<ThermostatStatus>
                 get() = Capability.Computed(
                     value = ThermostatStatus(
@@ -47,70 +62,42 @@ data class Thermostat(
                     ),
                 )
 
-            override fun find(query: Capability.Query<*>): Capability<*, *>? =
-                when (query.type) {
-                    OnOff ->
-                        onOff.value
-
-                    ThermostatMode ->
-                        mode.value
-
-                    ThermostatStatus ->
-                        status.value
-
-                    TargetTemperature ->
-                        temperatures.target.value
-
-                    MeasureTemperature if TemperatureType.Current in query.context ->
-                        temperatures.current.value
-
-                    MeasureTemperature if TemperatureType.Outdoor in query.context &&
-                        temperatures.outdoor is Capability.Available<MeasureTemperature> ->
-                        temperatures.outdoor.value
-
-                    MeasureTemperature if TemperatureType.Outdoor !in query.context ->
-                        error("Context is required for 'measure temperature' capability")
-
-                    ChildLock if childLock is Capability.Available<ChildLock> ->
-                        childLock.value
-
-                    WindowDetection if windowDetection is Capability.Available<WindowDetection> ->
-                        windowDetection.value
-
-                    ScheduledMode if scheduledMode is Capability.Available<ScheduledMode> ->
-                        scheduledMode.value
-
-                    else -> null
-                }
+            init {
+                childLock.require(expected = Context.Empty)
+                mode.require(expected = Context.Empty)
+                onOff.require(expected = Context.Empty)
+                scheduledMode.require(expected = Context.Empty)
+                windowDetection.require(expected = Context.Empty)
+            }
 
             override fun updateWith(
                 capability: Capability<*, *>,
             ): Entity.State = when (capability) {
-                is OnOff ->
+                is OnOff if capability.context == Context.Empty ->
                     copy(onOff = onOff.updateWith(capability = capability))
 
-                is ThermostatMode ->
+                is ThermostatMode if capability.context == Context.Empty ->
                     copy(mode = mode.updateWith(capability = capability))
 
-                is TargetTemperature ->
+                is TargetTemperature if capability.context == Context.Empty ->
                     copy(temperatures = temperatures.copy(target = temperatures.target.updateWith(capability)))
 
-                is MeasureTemperature if TemperatureType.Current in capability.context ->
+                is MeasureTemperature if capability.context == TemperatureType.Current ->
                     copy(temperatures = temperatures.copy(current = temperatures.current.updateWith(capability)))
 
-                is MeasureTemperature if TemperatureType.Outdoor in capability.context ->
+                is MeasureTemperature if capability.context == TemperatureType.Outdoor ->
                     copy(temperatures = temperatures.copy(outdoor = temperatures.outdoor.updateWith(capability)))
 
-                is MeasureTemperature ->
+                is MeasureTemperature if capability.context == Context.Empty ->
                     error("Context is required for 'measure temperature' capability")
 
-                is ChildLock ->
+                is ChildLock if capability.context == Context.Empty ->
                     copy(childLock = childLock.updateWith(capability))
 
-                is WindowDetection ->
+                is WindowDetection if capability.context == Context.Empty ->
                     copy(windowDetection = windowDetection.updateWith(capability))
 
-                is ScheduledMode ->
+                is ScheduledMode if capability.context == Context.Empty ->
                     copy(scheduledMode = scheduledMode.updateWith(capability))
 
                 else -> unsupportedCapabilityError(capability)
@@ -124,7 +111,13 @@ data class Thermostat(
         val target: Capability.Required<TargetTemperature>,
         val current: Capability.Required<MeasureTemperature>,
         val outdoor: Capability.Optional<MeasureTemperature> = Capability.Unsupported,
-    )
+    ) {
+        init {
+            current.require(expected = TemperatureType.Current)
+            outdoor.require(expected = TemperatureType.Outdoor)
+            target.require(expected = Context.Empty)
+        }
+    }
 
     sealed interface TemperatureType {
         data object Current : TemperatureType, Context.Element, Context.Key<Current> {

@@ -5,6 +5,8 @@ import network.marsys.smarthome.domain.capability.Capability.Context
 import network.marsys.smarthome.domain.capability.MeasureDataSize
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.MeasureTemperature
+import network.marsys.smarthome.domain.capability.capabilitiesOf
+import network.marsys.smarthome.domain.capability.require
 import kotlin.time.Instant
 
 data class System(
@@ -21,42 +23,26 @@ data class System(
             val memory: Memory,
             val startedAt: StartedAt,
         ) : State, Entity.State.Known {
-            override fun find(query: Capability.Query<*>): Capability<*, *>? =
-                when (query.type) {
-                    MeasureDataSize if MemoryType.Total in query.context ->
-                        memory.total.value
-
-                    MeasureDataSize if MemoryType.Available in query.context ->
-                        memory.available.value
-
-                    MeasureDataSize if MemoryType.SwapTotal in query.context ->
-                        memory.swap.total.value
-
-                    MeasureDataSize if MemoryType.SwapAvailable in query.context ->
-                        memory.swap.available.value
-
-                    MeasureDataSize ->
-                        error("Context is required for 'measure data size' capability")
-
-                    MeasureLoad ->
-                        processor.load.value
-
-                    MeasureTemperature if processor.temperature is Capability.Available<*> ->
-                        processor.temperature.value
-
-                    else -> null
-                }
+            override val capabilities: Collection<Capability<*, *>> =
+                capabilitiesOf(
+                    memory.total,
+                    memory.available,
+                    memory.swap.total,
+                    memory.swap.available,
+                    processor.load,
+                    processor.temperature,
+                )
 
             override fun updateWith(
                 capability: Capability<*, *>,
             ): Entity.State = when (capability) {
-                is MeasureDataSize if MemoryType.Total in capability.context ->
+                is MeasureDataSize if capability.context == MemoryType.Total ->
                     copy(memory = memory.copy(total = memory.total.updateWith(capability)))
 
-                is MeasureDataSize if MemoryType.Available in capability.context ->
+                is MeasureDataSize if capability.context == MemoryType.Available ->
                     copy(memory = memory.copy(available = memory.available.updateWith(capability)))
 
-                is MeasureDataSize if MemoryType.SwapTotal in capability.context ->
+                is MeasureDataSize if capability.context == MemoryType.SwapTotal ->
                     copy(
                         memory = memory.copy(
                             swap = memory.swap.copy(
@@ -65,7 +51,7 @@ data class System(
                         ),
                     )
 
-                is MeasureDataSize if MemoryType.SwapAvailable in capability.context ->
+                is MeasureDataSize if capability.context == MemoryType.SwapAvailable ->
                     copy(
                         memory = memory.copy(
                             swap = memory.swap.copy(
@@ -74,16 +60,17 @@ data class System(
                         ),
                     )
 
-                is MeasureDataSize ->
+                is MeasureDataSize if capability.context == Context.Empty ->
                     error("Context is required for 'measure data size' capability")
 
-                is MeasureLoad ->
+                is MeasureLoad if capability.context == Context.Empty ->
                     copy(processor = processor.copy(load = processor.load.updateWith(capability)))
 
-                is MeasureTemperature ->
+                is MeasureTemperature if capability.context == Context.Empty ->
                     copy(processor = processor.copy(temperature = processor.temperature.updateWith(capability)))
 
-                else -> unsupportedCapabilityError(capability = capability)
+                else ->
+                    unsupportedCapabilityError(capability = capability)
             }
         }
 
@@ -118,17 +105,32 @@ data class System(
     data class Processor(
         val load: Capability.Required<MeasureLoad>,
         val temperature: Capability.Optional<MeasureTemperature>,
-    )
+    ) {
+        init {
+            load.require(expected = Context.Empty)
+            temperature.require(expected = Context.Empty)
+        }
+    }
 
     data class Memory(
         val total: Capability.Required<MeasureDataSize>,
         val available: Capability.Required<MeasureDataSize>,
         val swap: Swap,
     ) {
+        init {
+            total.require(expected = MemoryType.Total)
+            available.require(expected = MemoryType.Available)
+        }
+
         data class Swap(
             val total: Capability.Required<MeasureDataSize>,
             val available: Capability.Required<MeasureDataSize>,
-        )
+        ) {
+            init {
+                total.require(expected = MemoryType.SwapTotal)
+                available.require(expected = MemoryType.SwapAvailable)
+            }
+        }
     }
 
     sealed interface MemoryType {
