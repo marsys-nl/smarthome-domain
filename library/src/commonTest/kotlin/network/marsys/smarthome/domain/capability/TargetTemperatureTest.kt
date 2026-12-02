@@ -8,6 +8,7 @@ import dev.nmarsman.expect.assertions.isA
 import dev.nmarsman.expect.assertions.isEqualTo
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 import network.marsys.smarthome.domain.unit.celsius
+import network.marsys.smarthome.domain.unit.percent
 
 val TargetTemperatureTest by testSuite(
     name = "Target temperature capability tests",
@@ -84,5 +85,19 @@ val TargetTemperatureTest by testSuite(
 
         expectThat(action)
             .isA<TargetTemperature.SetTargetTemperature>()
+    }
+
+    testSuite(name = "Temperature actions") {
+        test(name = "Set temperature should expose the requested target temperature value") {
+            val identifier = EntityIdentifier("thermostat.living-room")
+            val action = TargetTemperature.SetTargetTemperature(
+                entity = identifier,
+                temperature = 25.celsius,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(TargetTemperature) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(25.celsius) }
+        }
     }
 }

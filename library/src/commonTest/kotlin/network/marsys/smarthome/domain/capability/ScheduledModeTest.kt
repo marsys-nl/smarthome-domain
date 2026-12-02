@@ -72,4 +72,28 @@ val ScheduledModeTest by testSuite(
         expectThat(action)
             .isA<ScheduledMode.Toggle>()
     }
+
+    testSuite(name = "Toggle actions") {
+        val identifier = EntityIdentifier("thermostat.living-room")
+
+        test(name = "Toggle on should set the scheduled mode value to true") {
+            val action = ScheduledMode.Toggle.On(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(ScheduledMode) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(true) }
+        }
+
+        test(name = "Toggle off should set the scheduled mode value to false") {
+            val action = ScheduledMode.Toggle.Off(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(ScheduledMode) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(false) }
+        }
+    }
 }

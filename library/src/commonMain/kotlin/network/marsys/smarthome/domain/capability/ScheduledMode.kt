@@ -16,16 +16,25 @@ data class ScheduledMode(
             context = context,
         )
 
-    sealed interface Toggle : Action {
+    sealed interface Toggle : Action.SetValue<Boolean, ScheduledMode> {
+        override val type: Type<ScheduledMode>
+            get() = ScheduledMode
+
         data class On(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = true
+        }
 
         data class Off(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = false
+        }
     }
 
     companion object : Type<ScheduledMode>

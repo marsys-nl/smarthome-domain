@@ -30,7 +30,13 @@ data class TargetTemperature(
         override val entity: EntityIdentifier,
         val temperature: Quantity<Dimension.Temperature>,
         override val context: Context = Context.Empty,
-    ) : Action
+    ) : Action.SetValue<Quantity<Dimension.Temperature>, TargetTemperature> {
+        override val type: Type<TargetTemperature>
+            get() = TargetTemperature
+
+        override val value: Quantity<Dimension.Temperature>
+            get() = temperature
+    }
 
     companion object : Type<TargetTemperature> {
         private val MIN_TARGET_TEMPERATURE = 5.celsius

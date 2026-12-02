@@ -72,4 +72,28 @@ val ChildLockTest by testSuite(
         expectThat(action)
             .isA<ChildLock.Toggle>()
     }
+
+    testSuite(name = "Toggle actions") {
+        val identifier = EntityIdentifier("thermostat.living-room")
+
+        test(name = "Toggle on should set the child lock value to true") {
+            val action = ChildLock.Toggle.On(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(ChildLock) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(true) }
+        }
+
+        test(name = "Toggle off should set the child lock value to false") {
+            val action = ChildLock.Toggle.Off(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(ChildLock) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(false) }
+        }
+    }
 }

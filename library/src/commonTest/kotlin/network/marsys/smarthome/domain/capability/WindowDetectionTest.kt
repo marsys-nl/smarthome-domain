@@ -72,4 +72,28 @@ val WindowDetectionTest by testSuite(
         expectThat(action)
             .isA<WindowDetection.Toggle>()
     }
+
+    testSuite(name = "Toggle actions") {
+        val identifier = EntityIdentifier("thermostat.living-room")
+
+        test(name = "Toggle on should set the window detection value to true") {
+            val action = WindowDetection.Toggle.On(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(WindowDetection) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(true) }
+        }
+
+        test(name = "Toggle off should set the window detection value to false") {
+            val action = WindowDetection.Toggle.Off(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(WindowDetection) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(false) }
+        }
+    }
 }

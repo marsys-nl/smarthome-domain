@@ -102,4 +102,18 @@ val BrightnessTest by testSuite(
             ).isFalse()
         }
     }
+
+    testSuite(name = "Brightness actions") {
+        test(name = "set brightness should expose the requested brightness value") {
+            val identifier = EntityIdentifier("light.living-room")
+            val action = Brightness.SetBrightness(
+                entity = identifier,
+                brightness = 50.percent,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(Brightness) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(50.percent) }
+        }
+    }
 }

@@ -13,7 +13,7 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
             context == other.context &&
             matches(other.current as T)
 
-    protected open fun matches(other: T): Boolean =
+    open fun matches(other: T): Boolean =
         current == other
 
     protected abstract fun updateWith(
@@ -34,8 +34,9 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     interface Action : Entity.Action {
         val context: Context
 
-        interface Stateful<C : Capability<*, *>> : Action {
-            val desired: C
+        interface SetValue<T : Any, S : Capability<T, S>> : Action {
+            val type: Type<S>
+            val value: T
         }
     }
 

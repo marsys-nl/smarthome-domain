@@ -16,16 +16,25 @@ data class ChildLock(
             context = context,
         )
 
-    sealed interface Toggle : Action {
+    sealed interface Toggle : Action.SetValue<Boolean, ChildLock> {
+        override val type: Type<ChildLock>
+            get() = ChildLock
+
         data class On(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = true
+        }
 
         data class Off(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = false
+        }
     }
 
     companion object : Type<ChildLock>

@@ -15,27 +15,24 @@ data class OnOff(
             context = context,
         )
 
-    sealed interface Toggle : Action.Stateful<OnOff> {
+    sealed interface Toggle : Action.SetValue<Boolean, OnOff> {
+        override val type: Type<OnOff>
+            get() = OnOff
+
         data class On(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
         ) : Toggle {
-            override val desired: OnOff
-                get() = OnOff(
-                    current = true,
-                    context = context,
-                )
+            override val value: Boolean
+                get() = true
         }
 
         data class Off(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
         ) : Toggle {
-            override val desired: OnOff
-                get() = OnOff(
-                    current = false,
-                    context = context,
-                )
+            override val value: Boolean
+                get() = false
         }
     }
 
