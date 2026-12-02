@@ -177,12 +177,6 @@ val BrightnessTest by testSuite(
     testSuite(
         name = "Brightness validation",
     ) {
-        test(name = "Brightness should reject a value below the minimum") {
-            expectThrows<IllegalArgumentException> {
-                Brightness(current = 0.percent)
-            }
-        }
-
         test(name = "Brightness should reject a value above the maximum") {
             expectThrows<IllegalArgumentException> {
                 Brightness(current = 101.percent)

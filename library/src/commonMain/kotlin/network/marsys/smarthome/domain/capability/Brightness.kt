@@ -61,8 +61,8 @@ data class Brightness private constructor(
         private fun normalize(quantity: Quantity<Dimension.Ratio>): Quantity<Dimension.Ratio> {
             val percentage = (quantity into Percent).value
 
-            require(percentage in 1.0..100.0) {
-                "Brightness value must be between 1% and 100%, but was $percentage%."
+            require(percentage in 0.0..100.0) {
+                "Brightness value must be between 0% and 100%, but was $percentage%."
             }
 
             return percentage
