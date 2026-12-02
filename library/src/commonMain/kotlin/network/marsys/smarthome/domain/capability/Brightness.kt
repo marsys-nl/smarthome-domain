@@ -2,9 +2,13 @@ package network.marsys.smarthome.domain.capability
 
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 import network.marsys.smarthome.domain.unit.Dimension
+import network.marsys.smarthome.domain.unit.Percent
 import network.marsys.smarthome.domain.unit.Quantity
+import network.marsys.smarthome.domain.unit.percent
+import kotlin.math.roundToInt
 
-data class Brightness(
+@ConsistentCopyVisibility
+data class Brightness private constructor(
     override val current: Quantity<Dimension.Ratio>,
     override val context: Context = Context.Empty,
 ) : Capability<Quantity<Dimension.Ratio>, Brightness>() {
@@ -20,7 +24,8 @@ data class Brightness(
             context = context,
         )
 
-    data class SetBrightness(
+    @ConsistentCopyVisibility
+    data class SetBrightness private constructor(
         override val entity: EntityIdentifier,
         val brightness: Quantity<Dimension.Ratio>,
         override val context: Context = Context.Empty,
@@ -30,7 +35,39 @@ data class Brightness(
 
         override val value: Quantity<Dimension.Ratio>
             get() = brightness
+
+        companion object {
+            operator fun invoke(
+                entity: EntityIdentifier,
+                brightness: Quantity<Dimension.Ratio>,
+                context: Context = Context.Empty,
+            ): SetBrightness = SetBrightness(
+                entity = entity,
+                brightness = normalize(brightness),
+                context = context,
+            )
+        }
     }
 
-    companion object : Type<Brightness>
+    companion object : Type<Brightness> {
+        operator fun invoke(
+            current: Quantity<Dimension.Ratio>,
+            context: Context = Context.Empty,
+        ) = Brightness(
+            current = normalize(current),
+            context = context,
+        )
+
+        private fun normalize(quantity: Quantity<Dimension.Ratio>): Quantity<Dimension.Ratio> {
+            val percentage = (quantity into Percent).value
+
+            require(percentage in 1.0..100.0) {
+                "Brightness value must be between 1% and 100%, but was $percentage%."
+            }
+
+            return percentage
+                .roundToInt()
+                .percent
+        }
+    }
 }

@@ -206,6 +206,34 @@ val EntityActionSatisfactionTest by testSuite(
                 .isFalse()
         }
     }
+
+    test(name = "Normalized brightness should satisfy an equivalent action") {
+        val action = Brightness.SetBrightness(
+            entity = identifier,
+            brightness = 76.percent,
+        )
+
+        val observed = Brightness(
+            current = 76.378.percent,
+        )
+
+        expectThat(action.satisfiedBy(observed = observed))
+            .isTrue()
+    }
+
+    test(name = "Normalized brightness should not satisfy an action with a different value") {
+        val action = Brightness.SetBrightness(
+            entity = identifier,
+            brightness = 77.percent,
+        )
+
+        val observed = Brightness(
+            current = 76.378.percent,
+        )
+
+        expectThat(action.satisfiedBy(observed = observed))
+            .isFalse()
+    }
 }
 
 private data class Restart(
