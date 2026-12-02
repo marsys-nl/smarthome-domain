@@ -24,12 +24,12 @@ data class Brightness(
         override val entity: EntityIdentifier,
         val brightness: Quantity<Dimension.Ratio>,
         override val context: Context = Context.Empty,
-    ) : Action.Stateful<Brightness> {
-        override val desired: Brightness
-            get() = Brightness(
-                current = brightness,
-                context = context,
-            )
+    ) : Action.SetValue<Quantity<Dimension.Ratio>, Brightness> {
+        override val type: Type<Brightness>
+            get() = Brightness
+
+        override val value: Quantity<Dimension.Ratio>
+            get() = brightness
     }
 
     companion object : Type<Brightness>

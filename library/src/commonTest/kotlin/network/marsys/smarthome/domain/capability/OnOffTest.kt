@@ -72,4 +72,28 @@ val OnOffTest by testSuite(
         expectThat(action)
             .isA<OnOff.Toggle>()
     }
+
+    testSuite(name = "Toggle actions") {
+        val identifier = EntityIdentifier("light.living-room")
+
+        test(name = "Toggle on should set the on-off value to true") {
+            val action = OnOff.Toggle.On(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(OnOff) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(true) }
+        }
+
+        test(name = "Toggle off should set the on-off value to false") {
+            val action = OnOff.Toggle.Off(
+                entity = identifier,
+            )
+
+            expectThat(action)
+                .with(Capability.Action.SetValue<*, *>::type) { isEqualTo(OnOff) }
+                .with(Capability.Action.SetValue<*, *>::value) { isEqualTo(false) }
+        }
+    }
 }

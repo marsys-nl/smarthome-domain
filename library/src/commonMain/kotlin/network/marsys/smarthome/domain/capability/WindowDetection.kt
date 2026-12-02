@@ -16,16 +16,25 @@ data class WindowDetection(
             context = context,
         )
 
-    sealed interface Toggle : Action {
+    sealed interface Toggle : Action.SetValue<Boolean, WindowDetection> {
+        override val type: Type<WindowDetection>
+            get() = WindowDetection
+
         data class On(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = true
+        }
 
         data class Off(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Toggle
+        ) : Toggle {
+            override val value: Boolean
+                get() = false
+        }
     }
 
     companion object : Type<WindowDetection>

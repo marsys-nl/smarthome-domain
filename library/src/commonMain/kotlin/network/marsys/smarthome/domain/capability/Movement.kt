@@ -23,21 +23,33 @@ data class Movement(
         Closing,
     }
 
-    sealed interface Move : Action {
+    sealed interface Move : Action.SetValue<Direction, Movement> {
+        override val type: Type<Movement>
+            get() = Movement
+
         data class Open(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Move
+        ) : Move {
+            override val value: Direction
+                get() = Direction.Opening
+        }
 
         data class Close(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Move
+        ) : Move {
+            override val value: Direction
+                get() = Direction.Closing
+        }
 
         data class Stop(
             override val entity: EntityIdentifier,
             override val context: Context = Context.Empty,
-        ) : Move
+        ) : Move {
+            override val value: Direction
+                get() = Direction.Idle
+        }
     }
 
     companion object : Type<Movement>
