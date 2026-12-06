@@ -7,6 +7,9 @@ data class MeasureLoad(
     override val current: Quantity<Dimension.Ratio>,
     override val context: Context = Context.Empty,
 ) : Capability<Quantity<Dimension.Ratio>, MeasureLoad>() {
+    override val control: Control
+        get() = Control.ReadOnly
+
     override val type: Type<MeasureLoad>
         get() = MeasureLoad
 

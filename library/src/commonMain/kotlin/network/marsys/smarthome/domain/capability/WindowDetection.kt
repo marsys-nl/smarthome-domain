@@ -1,11 +1,11 @@
 package network.marsys.smarthome.domain.capability
 
-import network.marsys.smarthome.domain.entity.Entity
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 
 data class WindowDetection(
     override val current: Boolean,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Boolean, WindowDetection>() {
     override val type: Type<WindowDetection>
         get() = WindowDetection

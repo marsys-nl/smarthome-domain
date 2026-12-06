@@ -6,6 +6,7 @@ import network.marsys.smarthome.domain.unit.Quantity
 data class ThermostatStatus(
     override val current: Status,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<ThermostatStatus.Status, ThermostatStatus>() {
     override val type: Type<ThermostatStatus>
         get() = ThermostatStatus

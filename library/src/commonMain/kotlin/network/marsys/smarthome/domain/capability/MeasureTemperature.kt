@@ -7,6 +7,9 @@ data class MeasureTemperature(
     override val current: Quantity<Dimension.Temperature>,
     override val context: Context = Context.Empty,
 ) : Capability<Quantity<Dimension.Temperature>, MeasureTemperature>() {
+    override val control: Control
+        get() = Control.ReadOnly
+
     override val type: Type<MeasureTemperature>
         get() = MeasureTemperature
 

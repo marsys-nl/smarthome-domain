@@ -7,6 +7,8 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     abstract val context: Context
     abstract val type: Type<S>
 
+    abstract val control: Control
+
     @Suppress("UNCHECKED_CAST")
     fun matches(other: Capability<*, *>): Boolean =
         type == other.type &&
@@ -132,6 +134,20 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 
     /*
+     * Characteristics.
+     */
+
+    enum class Origin {
+        Reported,
+        Computed,
+    }
+
+    enum class Control {
+        ReadOnly,
+        Controllable,
+    }
+
+    /*
      * Constraints
      */
 
@@ -145,6 +161,8 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
      */
     sealed interface Present<out C : Capability<*, *>> : Constraint<C> {
         val value: C
+
+        val origin: Origin
     }
 
     /**
@@ -152,13 +170,17 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
      */
     data class Computed<C : Capability<*, *>>(
         override val value: C,
-    ) : Present<C>
+    ) : Present<C> {
+        override val origin: Origin
+            get() = Origin.Computed
+    }
 
     /**
      * Represents a constraint that indicates that the capability is required and must have a value.
      */
     data class Required<C : Capability<*, *>>(
         override val value: C,
+        override val origin: Origin = Origin.Reported,
     ) : Constraint<C>, Present<C> {
         fun updateWith(capability: @UnsafeVariance C): Required<C> =
             copy(value = capability)
@@ -186,6 +208,7 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
      */
     data class Available<C : Capability<*, *>>(
         override val value: C,
+        override val origin: Origin = Origin.Reported,
     ) : Optional<C>(), Present<C> {
         @Suppress("UNCHECKED_CAST")
         internal fun update(capability: Capability<*, *>): Available<C> =
@@ -193,10 +216,24 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 
     companion object {
-        fun <T : Capability<*, *>> required(value: T) = Required(value)
-        fun <T : Capability<*, *>> optional(value: T?) = when (value) {
+        fun <T : Capability<*, *>> required(
+            value: T,
+            origin: Origin = Origin.Reported,
+        ) = Required(
+            value = value,
+            origin = origin,
+        )
+
+        fun <T : Capability<*, *>> optional(
+            value: T?,
+            origin: Origin = Origin.Reported,
+        ) = when (value) {
             null -> Unsupported
-            else -> Available(value)
+
+            else -> Available(
+                value = value,
+                origin = origin,
+            )
         }
     }
 
