@@ -24,76 +24,37 @@ sealed class Cover : Entity {
         }
     }
 
-    sealed interface Control {
-        val movement: Capability.Optional<Movement>
-        val opened: Capability.Present<Opened>
-        val position: Capability.Constraint<Position>
-            get() = Capability.Unsupported
+    data class Control(
+        val opened: Capability.Required<Opened>,
+        val movement: Capability.Optional<Movement> = Capability.Unsupported,
+        val position: Capability.Optional<Position> = Capability.Unsupported,
+    ) {
+        val capabilities: Collection<Capability<*, *>> =
+            capabilitiesOf(
+                movement,
+                opened,
+                position,
+            )
 
-        val capabilities: Collection<Capability<*, *>>
-
-        fun updateWith(capability: Capability<*, *>): Control
-
-        data class WithPosition(
-            override val position: Capability.Required<Position>,
-            override val movement: Capability.Optional<Movement> = Capability.Unsupported,
-        ) : Control {
-            override val opened: Capability.Computed<Opened>
-                get() = Capability.Computed(
-                    value = Opened(current = position.value.current > 0.percent),
-                )
-
-            override val capabilities: Collection<Capability<*, *>> =
-                capabilitiesOf(
-                    movement,
-                    opened,
-                    position,
-                )
-
-            init {
-                position.require(expected = Context.Empty)
-                movement.require(expected = Context.Empty)
-            }
-
-            override fun updateWith(capability: Capability<*, *>): Control =
-                when (capability) {
-                    is Movement if capability.context == Context.Empty ->
-                        copy(movement = movement.updateWith(capability))
-
-                    is Position if capability.context == Context.Empty ->
-                        copy(position = position.updateWith(capability))
-
-                    else ->
-                        unsupportedCapabilityError(capability = capability)
-                }
+        init {
+            opened.require(expected = Context.Empty)
+            movement.require(expected = Context.Empty)
+            position.require(expected = Context.Empty)
         }
 
-        data class WithoutPosition(
-            override val opened: Capability.Required<Opened>,
-            override val movement: Capability.Optional<Movement> = Capability.Unsupported,
-        ) : Control {
-            override val capabilities: Collection<Capability<*, *>> =
-                capabilitiesOf(
-                    opened,
-                    movement,
-                )
+        fun updateWith(capability: Capability<*, *>): Control =
+            when (capability) {
+                is Movement if capability.context == Context.Empty ->
+                    copy(movement = movement.updateWith(capability))
 
-            init {
-                opened.require(expected = Context.Empty)
-                movement.require(expected = Context.Empty)
+                is Opened if capability.context == Context.Empty ->
+                    copy(opened = opened.updateWith(capability))
+
+                is Position if capability.context == Context.Empty ->
+                    copy(position = position.updateWith(capability))
+
+                else ->
+                    unsupportedCapabilityError(capability = capability)
             }
-
-            override fun updateWith(capability: Capability<*, *>): Control =
-                when (capability) {
-                    is Movement if capability.context == Context.Empty ->
-                        copy(movement = movement.updateWith(capability))
-
-                    is Opened if capability.context == Context.Empty ->
-                        copy(opened = opened.updateWith(capability))
-
-                    else ->
-                        unsupportedCapabilityError(capability = capability)
-                }
-        }
     }
 }

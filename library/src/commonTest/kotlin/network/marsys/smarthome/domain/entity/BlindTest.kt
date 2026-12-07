@@ -10,11 +10,9 @@ import dev.nmarsman.expect.assertions.isNull
 import network.marsys.smarthome.domain.TranslationKey
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
-import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureLoad
 import network.marsys.smarthome.domain.capability.Movement
 import network.marsys.smarthome.domain.capability.Movement.Direction
-import network.marsys.smarthome.domain.capability.OnOff
 import network.marsys.smarthome.domain.capability.Opened
 import network.marsys.smarthome.domain.capability.Position
 import network.marsys.smarthome.domain.entity.Cover.Control
@@ -22,7 +20,7 @@ import network.marsys.smarthome.domain.unit.percent
 import network.marsys.smarthome.domain.zone.ZoneIdentifier
 
 val BlindTest by testSuite(
-    name = "Blind test",
+    name = "Blind tests",
 ) {
     test(name = "Constructing a blind with no zone identifier succeeds") {
         val blind = Blind(identifier = EntityIdentifier("test.blind"))
@@ -33,14 +31,16 @@ val BlindTest by testSuite(
     }
 
     test(name = "Constructing a blind with a zone identifier succeeds") {
+        val zone = ZoneIdentifier("zone.test")
+
         val blind = Blind(
             identifier = EntityIdentifier("test.blind"),
-            zone = ZoneIdentifier("zone.test"),
+            zone = zone,
         )
 
         expectThat(blind)
             .get(Blind::zone)
-            .isA<ZoneIdentifier>()
+            .isEqualTo(zone)
     }
 
     test(name = "Constructing a blind with no naming key uses the default naming key") {
@@ -74,141 +74,118 @@ val BlindTest by testSuite(
     ) {
         test(name = "Updating the position capability succeeds") {
             val update = Position(current = 75.percent)
+
             val state = Blind.State.Known(
-                control = Control.WithPosition(
-                    position = required(Position(current = 50.percent)),
-                    movement = optional(null),
+                control = Control(
+                    opened = required(Opened(current = true)),
+                    position = optional(Position(current = 50.percent)),
                 ),
             )
 
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isEqualTo(state.copy(control = state.control.updateWith(capability = update)))
+                .isEqualTo(
+                    state.copy(
+                        control = state.control.copy(
+                            position = optional(update),
+                        ),
+                    ),
+                )
         }
 
-        test(name = "Updating the position capability fails when there is no position capability available") {
+        test(name = "Updating the position capability keeps the state unchanged when position is unsupported") {
             val update = Position(current = 75.percent)
+
             val state = Blind.State.Known(
-                control = Control.WithoutPosition(
+                control = Control(
                     opened = required(Opened(current = true)),
                     movement = optional(Movement(current = Direction.Idle)),
                 ),
             )
 
-            expectThrows<IllegalStateException> { state.updateWith(capability = update) }
-                .hasMessage("Unsupported 'Position' capability provided for 'Cover.Control.WithoutPosition'")
+            val updated = state.updateWith(capability = update)
+
+            expectThat(updated)
+                .isEqualTo(state)
         }
 
         test(name = "Updating the movement capability succeeds") {
             val update = Movement(current = Direction.Opening)
+
             val state = Blind.State.Known(
-                control = Control.WithPosition(
-                    position = required(Position(current = 50.percent)),
+                control = Control(
+                    opened = required(Opened(current = true)),
                     movement = optional(Movement(current = Direction.Idle)),
+                    position = optional(Position(current = 50.percent)),
                 ),
             )
 
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isEqualTo(state.copy(control = state.control.updateWith(capability = update)))
+                .isEqualTo(
+                    state.copy(
+                        control = state.control.copy(
+                            movement = optional(update),
+                        ),
+                    ),
+                )
+        }
+
+        test(name = "Updating the movement capability keeps the state unchanged when movement is unsupported") {
+            val update = Movement(current = Direction.Opening)
+
+            val state = Blind.State.Known(
+                control = Control(
+                    opened = required(Opened(current = true)),
+                    position = optional(Position(current = 50.percent)),
+                ),
+            )
+
+            val updated = state.updateWith(capability = update)
+
+            expectThat(updated)
+                .isEqualTo(state)
         }
 
         test(name = "Updating the opened capability succeeds") {
             val update = Opened(current = false)
+
             val state = Blind.State.Known(
-                control = Control.WithoutPosition(
+                control = Control(
                     opened = required(Opened(current = true)),
                     movement = optional(Movement(current = Direction.Idle)),
+                    position = optional(Position(current = 50.percent)),
                 ),
             )
 
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isEqualTo(state.copy(control = state.control.updateWith(capability = update)))
-        }
-
-        test(name = "Updating the opened capability fails when opened capability is computed") {
-            val update = Opened(current = false)
-            val state = Blind.State.Known(
-                control = Control.WithPosition(
-                    position = required(Position(current = 50.percent)),
-                    movement = optional(null),
-                ),
-            )
-
-            expectThrows<IllegalStateException> { state.updateWith(capability = update) }
-                .hasMessage("Unsupported 'Opened' capability provided for 'Cover.Control.WithPosition'")
+                .isEqualTo(
+                    state.copy(
+                        control = state.control.copy(
+                            opened = required(update),
+                        ),
+                    ),
+                )
         }
 
         test(name = "Updating an unsupported capability throws an exception") {
             val update = MeasureLoad(current = 50.percent)
+
             val state = Blind.State.Known(
-                control = Control.WithoutPosition(
+                control = Control(
                     opened = required(Opened(current = true)),
-                    movement = optional(Movement(current = Direction.Idle)),
                 ),
             )
 
-            expectThrows<IllegalStateException> { state.updateWith(capability = update) }
-                .hasMessage("Unsupported 'MeasureLoad' capability provided for 'Blind.State.Known'")
-        }
-    }
-
-    testSuite(
-        name = "Capability context validation",
-    ) {
-        test(name = "Creating a blind with a contextual opened capability should fail") {
-            expectThrows<IllegalArgumentException> {
-                Blind.State.Known(
-                    control = Control.WithoutPosition(
-                        opened = required(Opened(current = true) with Channel(1)),
-                        movement = optional(Movement(current = Direction.Idle)),
-                    ),
-                )
-            }
-        }
-
-        test(name = "Creating a blind with a contextual movement capability should fail") {
-            expectThrows<IllegalArgumentException> {
-                Blind.State.Known(
-                    control = Control.WithoutPosition(
-                        opened = required(Opened(current = true)),
-                        movement = optional(Movement(current = Direction.Idle) with Channel(1)),
-                    ),
-                )
-            }
-        }
-
-        test(name = "Creating a blind with a contextual position capability should fail") {
-            expectThrows<IllegalArgumentException> {
-                Blind.State.Known(
-                    control = Control.WithPosition(
-                        position = required(Position(current = 50.percent) with Channel(1)),
-                        movement = optional(Movement(current = Direction.Idle)),
-                    ),
-                )
-            }
-        }
-
-        test(name = "Copying a blind with an invalid capability context should fail") {
-            val state = Blind.State.Known(
-                control = Control.WithPosition(
-                    position = required(Position(current = 50.percent)),
-                    movement = optional(Movement(current = Direction.Idle)),
-                ),
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }.hasMessage(
+                "Unsupported 'MeasureLoad' capability provided for 'Blind.State.Known'",
             )
-
-            expectThrows<IllegalArgumentException> {
-                state.copy(
-                    control = Control.WithPosition(
-                        position = required(Position(current = 50.percent) with Channel(1)),
-                        movement = optional(Movement(current = Direction.Idle)),
-                    ),
-                )
-            }
         }
     }
 }

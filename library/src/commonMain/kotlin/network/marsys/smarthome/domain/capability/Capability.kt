@@ -216,12 +216,11 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 
     companion object {
-        fun <T : Capability<*, *>> required(
+        fun <T : Capability<*, *>> computed(
             value: T,
-            origin: Origin = Origin.Reported,
         ) = Required(
             value = value,
-            origin = origin,
+            origin = Origin.Computed,
         )
 
         fun <T : Capability<*, *>> optional(
@@ -235,6 +234,14 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
                 origin = origin,
             )
         }
+
+        fun <T : Capability<*, *>> required(
+            value: T,
+            origin: Origin = Origin.Reported,
+        ) = Required(
+            value = value,
+            origin = origin,
+        )
     }
 
     /*
