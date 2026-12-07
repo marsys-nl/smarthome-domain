@@ -7,6 +7,7 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 data class Movement(
     override val current: Direction,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Direction, Movement>() {
     override val type: Type<Movement>
         get() = Movement

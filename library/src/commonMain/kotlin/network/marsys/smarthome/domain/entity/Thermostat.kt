@@ -23,15 +23,17 @@ data class Thermostat(
     override val type: Entity.Type<*> = Thermostat
 
     override val active: Boolean
-        get() = state is State.Known && state.status.value.current in setOf(
-            ThermostatStatus.Status.Heating,
-            ThermostatStatus.Status.Cooling,
-        )
+        get() = state is State.Known && state.onOff.value.current &&
+            state.status.value.current in setOf(
+                ThermostatStatus.Status.Heating,
+                ThermostatStatus.Status.Cooling,
+            )
 
     sealed interface State : Entity.State {
         data class Known(
             val onOff: Capability.Required<OnOff>,
             val mode: Capability.Required<ThermostatMode>,
+            val status: Capability.Required<ThermostatStatus>,
             val temperatures: Temperatures,
             val childLock: Capability.Optional<ChildLock> = Capability.Unsupported,
             val windowDetection: Capability.Optional<WindowDetection> = Capability.Unsupported,
@@ -50,23 +52,12 @@ data class Thermostat(
                     windowDetection,
                 )
 
-            val status: Capability.Computed<ThermostatStatus>
-                get() = Capability.Computed(
-                    value = ThermostatStatus(
-                        current = ThermostatStatus.compute(
-                            onOff = onOff.value,
-                            mode = mode.value,
-                            targetTemperature = temperatures.target.value.current,
-                            currentTemperature = temperatures.current.value.current,
-                        ),
-                    ),
-                )
-
             init {
                 childLock.require(expected = Context.Empty)
                 mode.require(expected = Context.Empty)
                 onOff.require(expected = Context.Empty)
                 scheduledMode.require(expected = Context.Empty)
+                status.require(expected = Context.Empty)
                 windowDetection.require(expected = Context.Empty)
             }
 
@@ -78,6 +69,9 @@ data class Thermostat(
 
                 is ThermostatMode if capability.context == Context.Empty ->
                     copy(mode = mode.updateWith(capability = capability))
+
+                is ThermostatStatus if capability.context == Context.Empty ->
+                    copy(status = status.updateWith(capability))
 
                 is TargetTemperature if capability.context == Context.Empty ->
                     copy(temperatures = temperatures.copy(target = temperatures.target.updateWith(capability)))

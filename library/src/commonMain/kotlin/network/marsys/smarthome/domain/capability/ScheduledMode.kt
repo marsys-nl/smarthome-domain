@@ -6,6 +6,7 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 data class ScheduledMode(
     override val current: Boolean,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Boolean, ScheduledMode>() {
     override val type: Type<ScheduledMode>
         get() = ScheduledMode

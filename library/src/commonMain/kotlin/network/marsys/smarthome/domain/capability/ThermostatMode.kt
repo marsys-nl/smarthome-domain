@@ -3,6 +3,7 @@ package network.marsys.smarthome.domain.capability
 data class ThermostatMode(
     override val current: Mode,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
     private val supported: Set<Mode> = Mode.entries.toSet(),
 ) : Capability<ThermostatMode.Mode, ThermostatMode>() {
     override val type: Type<ThermostatMode>

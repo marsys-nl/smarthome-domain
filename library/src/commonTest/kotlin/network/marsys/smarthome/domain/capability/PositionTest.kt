@@ -52,4 +52,10 @@ val PositionTest by testSuite(
             .get(Position::type)
             .isEqualTo(Position)
     }
+
+    test(name = "Position capability is always read-only") {
+        expectThat(Position(current = 50.percent))
+            .get(Position::control)
+            .isEqualTo(Capability.Control.ReadOnly)
+    }
 }

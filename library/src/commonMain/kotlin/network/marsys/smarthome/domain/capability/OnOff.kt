@@ -5,6 +5,7 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 data class OnOff(
     override val current: Boolean,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Boolean, OnOff>() {
     override val type: Type<OnOff>
         get() = OnOff

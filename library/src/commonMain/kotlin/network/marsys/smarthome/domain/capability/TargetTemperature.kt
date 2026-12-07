@@ -9,6 +9,7 @@ import network.marsys.smarthome.domain.unit.celsius
 data class TargetTemperature(
     override val current: Quantity<Dimension.Temperature>,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
     val range: ClosedRange<Quantity<Dimension.Temperature>> = defaultTemperatureRange,
 ) : Capability<Quantity<Dimension.Temperature>, TargetTemperature>() {
     override val type: Type<TargetTemperature>

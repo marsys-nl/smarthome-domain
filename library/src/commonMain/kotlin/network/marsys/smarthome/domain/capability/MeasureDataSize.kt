@@ -7,6 +7,9 @@ data class MeasureDataSize(
     override val current: Quantity<Dimension.DigitalInformation>,
     override val context: Context = Context.Empty,
 ) : Capability<Quantity<Dimension.DigitalInformation>, MeasureDataSize>() {
+    override val control: Control
+        get() = Control.ReadOnly
+
     override val type: Type<MeasureDataSize>
         get() = MeasureDataSize
 

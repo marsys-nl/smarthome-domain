@@ -11,6 +11,7 @@ import kotlin.math.roundToInt
 data class Brightness private constructor(
     override val current: Quantity<Dimension.Ratio>,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Quantity<Dimension.Ratio>, Brightness>() {
     override val type: Type<Brightness>
         get() = Brightness

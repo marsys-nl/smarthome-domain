@@ -6,6 +6,7 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 data class ChildLock(
     override val current: Boolean,
     override val context: Context = Context.Empty,
+    override val control: Control = Control.Controllable,
 ) : Capability<Boolean, ChildLock>() {
     override val type: Type<ChildLock>
         get() = ChildLock

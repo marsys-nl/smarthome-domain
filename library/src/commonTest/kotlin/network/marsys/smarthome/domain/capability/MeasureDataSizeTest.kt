@@ -52,4 +52,10 @@ val MeasureDataSizeTest by testSuite(
             .get(MeasureDataSize::type)
             .isEqualTo(MeasureDataSize)
     }
+
+    test(name = "Measure data size capability is always read-only") {
+        expectThat(MeasureDataSize(current = 50.gigabytes))
+            .get(MeasureDataSize::control)
+            .isEqualTo(Capability.Control.ReadOnly)
+    }
 }
