@@ -52,4 +52,10 @@ val MeasureTemperatureTest by testSuite(
             .get(MeasureTemperature::type)
             .isEqualTo(MeasureTemperature)
     }
+
+    test(name = "Measure data size capability is always read-only") {
+        expectThat(MeasureTemperature(current = 50.celsius))
+            .get(MeasureTemperature::control)
+            .isEqualTo(Capability.Control.ReadOnly)
+    }
 }

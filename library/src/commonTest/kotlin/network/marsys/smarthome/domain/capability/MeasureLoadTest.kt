@@ -52,4 +52,10 @@ val MeasureLoadTest by testSuite(
             .get(MeasureLoad::type)
             .isEqualTo(MeasureLoad)
     }
+
+    test(name = "Measure load capability is always read-only") {
+        expectThat(MeasureLoad(current = 50.percent))
+            .get(MeasureLoad::control)
+            .isEqualTo(Capability.Control.ReadOnly)
+    }
 }

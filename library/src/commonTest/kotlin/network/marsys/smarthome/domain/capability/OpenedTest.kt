@@ -6,6 +6,7 @@ import dev.nmarsman.expect.assertions.isA
 import dev.nmarsman.expect.assertions.isEqualTo
 import dev.nmarsman.expect.assertions.isFalse
 import dev.nmarsman.expect.assertions.isTrue
+import network.marsys.smarthome.domain.unit.celsius
 
 val OpenedTest by testSuite(
     name = "Opened capability tests",
@@ -52,5 +53,11 @@ val OpenedTest by testSuite(
         expectThat(Opened(current = true))
             .get(Opened::type)
             .isEqualTo(Opened)
+    }
+
+    test(name = "Opened capability is always read-only") {
+        expectThat(Opened(current = true))
+            .get(Opened::control)
+            .isEqualTo(Capability.Control.ReadOnly)
     }
 }
