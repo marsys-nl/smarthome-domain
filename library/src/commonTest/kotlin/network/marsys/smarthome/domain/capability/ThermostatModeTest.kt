@@ -53,7 +53,8 @@ val ThermostatModeTest by testSuite(
     testSuite(name = "Thermostat mode capability supports modes correctly when supplied") {
         Mode.entries.forEach { mode ->
             test(name = "When initializing with '$mode' as the current mode and supported modes, it supports that mode") {
-                val capability = ThermostatMode(current = mode, supported = setOf(mode))
+                val configuration = ThermostatMode.Configuration(supported = setOf(mode))
+                val capability = ThermostatMode(current = mode, configuration = configuration)
 
                 expectThat(capability.supports(mode))
                     .isTrue()
@@ -65,28 +66,32 @@ val ThermostatModeTest by testSuite(
         Mode.entries.forEach { mode ->
             test(name = "When initializing an exception is thrown when '$mode' is given but not supported") {
                 val supported = (Mode.entries - mode).toSet()
+                val configuration = ThermostatMode.Configuration(supported = supported)
 
-                expectThrows<IllegalArgumentException> { ThermostatMode(current = mode, supported = supported) }
+                expectThrows<IllegalArgumentException> { ThermostatMode(current = mode, configuration = configuration) }
                     .hasMessage("Current mode '$mode' is not supported. Supported modes are: $supported.")
             }
         }
     }
 
     test(name = "Thermostat mode capability supports heat and cool modes correctly when Auto is supported") {
-        expectThat(ThermostatMode(current = Mode.Auto, supported = setOf(Mode.Auto))) {
+        val configuration = ThermostatMode.Configuration(supported = setOf(Mode.Auto))
+        expectThat(ThermostatMode(current = Mode.Auto, configuration = configuration)) {
             get { supports(Mode.Heat) }.isEqualTo(true)
             get { supports(Mode.Cool) }.isEqualTo(true)
         }
     }
 
     test(name = "Thermostat mode capability doesn't support heat mode when only cool mode is supported") {
-        expectThat(ThermostatMode(current = Mode.Cool, supported = setOf(Mode.Cool)))
+        val configuration = ThermostatMode.Configuration(supported = setOf(Mode.Cool))
+        expectThat(ThermostatMode(current = Mode.Cool, configuration = configuration))
             .get { supports(Mode.Heat) }
             .isEqualTo(false)
     }
 
     test(name = "Thermostat mode capability doesn't support cool mode when only heat mode is supported") {
-        expectThat(ThermostatMode(current = Mode.Heat, supported = setOf(Mode.Heat)))
+        val configuration = ThermostatMode.Configuration(supported = setOf(Mode.Heat))
+        expectThat(ThermostatMode(current = Mode.Heat, configuration = configuration))
             .get { supports(Mode.Cool) }
             .isEqualTo(false)
     }

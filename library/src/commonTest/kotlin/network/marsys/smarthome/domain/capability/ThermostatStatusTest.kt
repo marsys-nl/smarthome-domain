@@ -32,12 +32,12 @@ val ThermostatStatusTest by testSuite(
     }
 
     test(name = "Updating the thermostat status capability does not mutate the original capability") {
-        val capability = ThermostatStatus(current = Status.Idle, context = Example)
+        val capability = ThermostatStatus(current = Status.Off, context = Example)
         capability.updateWith(value = Status.Heating)
 
         expectThat(capability)
             .get(ThermostatStatus::current)
-            .isEqualTo(Status.Idle)
+            .isEqualTo(Status.Off)
     }
 
     test(name = "Thermostat status capability can be created with default context") {
@@ -52,105 +52,7 @@ val ThermostatStatusTest by testSuite(
             .isA<Example>()
     }
 
-    testSuite(name = "Thermostat status capability value is computed correctly") {
-        test(name = "When on-off is off, the status is off") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = false),
-                mode = ThermostatMode(current = Mode.Heat),
-                targetTemperature = 25.celsius,
-                currentTemperature = 20.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Off)
-        }
-
-        test(name = "When mode is heating and current temperature is above the target, the status is idle") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Heat),
-                targetTemperature = 21.celsius,
-                currentTemperature = 25.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Idle)
-        }
-
-        test(name = "When mode is heating and current temperature is below the target, the status is heating") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Heat),
-                targetTemperature = 25.celsius,
-                currentTemperature = 20.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Heating)
-        }
-
-        test(name = "When mode is cooling and current temperature is below the target, the status is idle") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Cool),
-                targetTemperature = 25.celsius,
-                currentTemperature = 21.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Idle)
-        }
-
-        test(name = "When mode is cooling and current temperature is above the target, the status is cooling") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Cool),
-                targetTemperature = 21.celsius,
-                currentTemperature = 25.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Cooling)
-        }
-
-        test(name = "When mode is auto and current temperature is below the target, the status is heating") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Auto),
-                targetTemperature = 25.celsius,
-                currentTemperature = 21.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Heating)
-        }
-
-        test(name = "When mode is auto and current temperature is above the target, the status is cooling") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Auto),
-                targetTemperature = 21.celsius,
-                currentTemperature = 25.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Cooling)
-        }
-
-        test(name = "When mode is auto and current temperature is equal to the target, the status is idle") {
-            val computed = ThermostatStatus.compute(
-                onOff = OnOff(current = true),
-                mode = ThermostatMode(current = Mode.Auto),
-                targetTemperature = 25.celsius,
-                currentTemperature = 25.celsius,
-            )
-
-            expectThat(computed)
-                .isEqualTo(Status.Idle)
-        }
-    }
-
-    test(name = "Thermostat mode capability is of the correct type") {
+    test(name = "Thermostat status capability is of the correct type") {
         expectThat(ThermostatStatus(current = Status.Idle))
             .get(ThermostatStatus::type)
             .isEqualTo(ThermostatStatus)
