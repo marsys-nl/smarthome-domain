@@ -166,16 +166,6 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 
     /**
-     * Represents a constraint that indicates that the capability is computed and has a value.
-     */
-    data class Computed<C : Capability<*, *>>(
-        override val value: C,
-    ) : Present<C> {
-        override val origin: Origin
-            get() = Origin.Computed
-    }
-
-    /**
      * Represents a constraint that indicates that the capability is required and must have a value.
      */
     data class Required<C : Capability<*, *>>(
@@ -216,13 +206,6 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 
     companion object {
-        fun <T : Capability<*, *>> computed(
-            value: T,
-        ) = Required(
-            value = value,
-            origin = Origin.Computed,
-        )
-
         fun <T : Capability<*, *>> optional(
             value: T?,
             origin: Origin = Origin.Reported,
