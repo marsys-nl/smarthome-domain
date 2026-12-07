@@ -53,21 +53,25 @@ val TargetTemperatureTest by testSuite(
 
     test(name = "Target temperature capability should have a current value between the supplied range") {
         val range = 10.celsius..20.celsius
+        val configuration = TargetTemperature.Configuration(range = range)
 
-        expectThrows<IllegalArgumentException> { TargetTemperature(current = 30.celsius, range = range) }
+        expectThrows<IllegalArgumentException> { TargetTemperature(current = 30.celsius, configuration = configuration) }
             .hasMessage("Current temperature 30°C is out of range. Given range: 10°C..20°C.")
     }
 
     test(name = "Updating the target temperature capability should have a current value between the supplied range") {
-        val capability = TargetTemperature(current = 30.celsius, range = 5.celsius..35.celsius)
+        val range = 5.celsius..35.celsius
+        val configuration = TargetTemperature.Configuration(range = range)
 
+        val capability = TargetTemperature(current = 30.celsius, configuration = configuration)
         expectThrows<IllegalArgumentException> { capability.updateWith(value = 50.celsius) }
             .hasMessage("Current temperature 50°C is out of range. Given range: 5°C..35°C.")
     }
 
     test(name = "Target temperature capability has a default range of 5°C to 35°C") {
         expectThat(TargetTemperature(current = 15.celsius))
-            .get(TargetTemperature::range)
+            .get(TargetTemperature::configuration)
+            .get(TargetTemperature.Configuration::range)
             .isEqualTo(5.celsius..35.celsius)
     }
 

@@ -10,14 +10,16 @@ data class TargetTemperature(
     override val current: Quantity<Dimension.Temperature>,
     override val context: Context = Context.Empty,
     override val control: Control = Control.Controllable,
-    val range: ClosedRange<Quantity<Dimension.Temperature>> = defaultTemperatureRange,
-) : Capability<Quantity<Dimension.Temperature>, TargetTemperature>() {
+    override val configuration: Configuration = Configuration(),
+) : Capability<Quantity<Dimension.Temperature>, TargetTemperature>(),
+    Capability.ConfigurationAware<TargetTemperature.Configuration> {
+
     override val type: Type<TargetTemperature>
         get() = TargetTemperature
 
     init {
-        require(current in range) {
-            "Current temperature $current is out of range. Given range: $range."
+        require(current in configuration.range) {
+            "Current temperature $current is out of range. Given range: ${configuration.range}."
         }
     }
 
@@ -26,6 +28,10 @@ data class TargetTemperature(
             current = value,
             context = context,
         )
+
+    data class Configuration(
+        val range: ClosedRange<Quantity<Dimension.Temperature>> = defaultTemperatureRange,
+    )
 
     data class SetTargetTemperature(
         override val entity: EntityIdentifier,

@@ -147,6 +147,10 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         Controllable,
     }
 
+    interface ConfigurationAware<out C : Any> {
+        val configuration: C
+    }
+
     /*
      * Constraints
      */
@@ -183,8 +187,8 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         @Suppress("UNCHECKED_CAST")
         fun updateWith(capability: @UnsafeVariance C): Optional<C> =
             when (this) {
-                is Unsupported -> this
                 is Available<*> -> update(capability = capability)
+                else -> this
             } as Optional<C>
     }
 

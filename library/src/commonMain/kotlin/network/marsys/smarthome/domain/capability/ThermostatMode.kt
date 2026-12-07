@@ -4,21 +4,23 @@ data class ThermostatMode(
     override val current: Mode,
     override val context: Context = Context.Empty,
     override val control: Control = Control.Controllable,
-    private val supported: Set<Mode> = Mode.entries.toSet(),
-) : Capability<ThermostatMode.Mode, ThermostatMode>() {
+    override val configuration: Configuration = Configuration(),
+) : Capability<ThermostatMode.Mode, ThermostatMode>(),
+    Capability.ConfigurationAware<ThermostatMode.Configuration> {
+
     override val type: Type<ThermostatMode>
         get() = ThermostatMode
 
     init {
-        require(current in supported) {
-            "Current mode '$current' is not supported. Supported modes are: $supported."
+        require(current in configuration.supported) {
+            "Current mode '$current' is not supported. Supported modes are: ${configuration.supported}."
         }
     }
 
     fun supports(mode: Mode): Boolean = when (mode) {
-        in supported -> true
-        Mode.Heat if Mode.Auto in supported -> true
-        Mode.Cool if Mode.Auto in supported -> true
+        in configuration.supported -> true
+        Mode.Heat if Mode.Auto in configuration.supported -> true
+        Mode.Cool if Mode.Auto in configuration.supported -> true
         else -> false
     }
 
@@ -33,6 +35,10 @@ data class ThermostatMode(
         Cool,
         Auto,
     }
+
+    data class Configuration(
+        val supported: Set<Mode> = Mode.entries.toSet(),
+    )
 
     companion object : Type<ThermostatMode>
 }
