@@ -32,6 +32,10 @@ import network.marsys.smarthome.domain.unit.celsius
 import network.marsys.smarthome.domain.unit.gigabytes
 import network.marsys.smarthome.domain.unit.percent
 import network.marsys.smarthome.domain.zone.ZoneIdentifier
+import kotlin.collections.copy
+import kotlin.collections.get
+import kotlin.collections.getValue
+import kotlin.text.get
 
 val ThermostatTest by testSuite(
     name = "Thermostat tests",
@@ -45,14 +49,16 @@ val ThermostatTest by testSuite(
     }
 
     test(name = "Constructing a thermostat with a zone identifier succeeds") {
+        val zone = ZoneIdentifier("zone.test")
+
         val thermostat = Thermostat(
             identifier = EntityIdentifier("test.thermostat"),
-            zone = ZoneIdentifier("zone.test"),
+            zone = zone,
         )
 
         expectThat(thermostat)
             .get(Thermostat::zone)
-            .isA<ZoneIdentifier>()
+            .isEqualTo(zone)
     }
 
     test(name = "Constructing a thermostat with no naming key uses the default naming key") {
@@ -77,17 +83,56 @@ val ThermostatTest by testSuite(
             .isA<Entity.State.Unknown>()
     }
 
+    test(name = "Thermostat has the thermostat entity type") {
+        val thermostat = Thermostat(identifier = EntityIdentifier("test.thermostat"))
+
+        expectThat(thermostat)
+            .get(Thermostat::type)
+            .isEqualTo(Thermostat)
+    }
+
+    test(name = "Constructing a known state with only required capabilities succeeds") {
+        val onOff = OnOff(current = true)
+        val mode = ThermostatMode(current = Mode.Heat)
+        val status = ThermostatStatus(current = ThermostatStatus.Status.Idle)
+        val target = TargetTemperature(current = 20.celsius)
+        val current = MeasureTemperature(current = 23.celsius) with TemperatureType.Current
+
+        val state = Thermostat.State.Known(
+            onOff = required(onOff),
+            mode = required(mode),
+            status = required(status),
+            temperatures = Thermostat.Temperatures(
+                target = required(target),
+                current = required(current),
+            ),
+        )
+
+        expectThat(state.childLock)
+            .isA<Capability.Unsupported>()
+
+        expectThat(state.scheduledMode)
+            .isA<Capability.Unsupported>()
+
+        expectThat(state.windowDetection)
+            .isA<Capability.Unsupported>()
+
+        expectThat(state.temperatures.outdoor)
+            .isA<Capability.Unsupported>()
+
+        expectThat(state.capabilities.toSet())
+            .isEqualTo(setOf(onOff, mode, status, target, current))
+    }
+
     testSuite(
         name = "Thermostat implements activatable",
     ) {
-        test(name = "Thermostat is active when state is known and thermostat state is heating") {
+        test(name = "Thermostat is active when it is on and heating") {
             val thermostat = Thermostat(
                 identifier = EntityIdentifier("test.thermostat"),
                 state = Thermostat.known(
                     onOff = required(OnOff(current = true)),
-                    mode = required(ThermostatMode(current = Mode.Heat)),
-                    targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Heating)),
                 ),
             )
 
@@ -96,55 +141,66 @@ val ThermostatTest by testSuite(
                 .isTrue()
         }
 
-        test(name = "Thermostat is active when state is known and thermostat state is heating") {
+        test(name = "Thermostat is active when it is on and cooling") {
             val thermostat = Thermostat(
                 identifier = EntityIdentifier("test.thermostat"),
                 state = Thermostat.known(
                     onOff = required(OnOff(current = true)),
-                    mode = required(ThermostatMode(current = Mode.Auto)),
-                    targetTemperature = required(TargetTemperature(current = 20.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 25.celsius) with TemperatureType.Current),
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Cooling)),
                 ),
             )
 
             expectThat(thermostat)
                 .get(Thermostat::active)
                 .isTrue()
+        }
+
+        test(name = "Thermostat is inactive when it is off despite a heating status") {
+            val thermostat = Thermostat(
+                identifier = EntityIdentifier("test.thermostat"),
+                state = Thermostat.known(
+                    onOff = required(OnOff(current = false)),
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Heating)),
+                ),
+            )
+
+            expectThat(thermostat)
+                .get(Thermostat::active)
+                .isFalse()
+        }
+
+        test(name = "Thermostat is inactive when it is off despite a cooling status") {
+            val thermostat = Thermostat(
+                identifier = EntityIdentifier("test.thermostat"),
+                state = Thermostat.known(
+                    onOff = required(OnOff(current = false)),
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Cooling)),
+                ),
+            )
+
+            expectThat(thermostat)
+                .get(Thermostat::active)
+                .isFalse()
+        }
+
+        test(name = "Thermostat is inactive when it is on and idle") {
+            val thermostat = Thermostat(
+                identifier = EntityIdentifier("test.thermostat"),
+                state = Thermostat.known(
+                    onOff = required(OnOff(current = true)),
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Idle)),
+                ),
+            )
+
+            expectThat(thermostat)
+                .get(Thermostat::active)
+                .isFalse()
         }
 
         test(name = "Thermostat is inactive when state is unknown") {
             val thermostat = Thermostat(
                 identifier = EntityIdentifier("test.thermostat"),
                 state = Thermostat.State.Unknown,
-            )
-
-            expectThat(thermostat)
-                .get(Thermostat::active)
-                .isFalse()
-        }
-
-        test(name = "Thermostat is inactive when state is known and thermostat state is off") {
-            val thermostat = Thermostat(
-                identifier = EntityIdentifier("test.thermostat"),
-                state = Thermostat.known(
-                    onOff = required(OnOff(current = false)),
-                ),
-            )
-
-            expectThat(thermostat)
-                .get(Thermostat::active)
-                .isFalse()
-        }
-
-        test(name = "Thermostat is inactive when state is known and thermostat state is idle") {
-            val thermostat = Thermostat(
-                identifier = EntityIdentifier("test.thermostat"),
-                state = Thermostat.known(
-                    onOff = required(OnOff(current = true)),
-                    mode = required(ThermostatMode(current = Mode.Cool)),
-                    targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                    currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
-                ),
             )
 
             expectThat(thermostat)
@@ -177,16 +233,14 @@ val ThermostatTest by testSuite(
         }
 
         test(name = "Getting thermostat status capability from known state succeeds") {
+            val status = ThermostatStatus(current = ThermostatStatus.Status.Heating)
             val state = Thermostat.known(
-                onOff = required(OnOff(current = true)),
-                mode = required(ThermostatMode(current = Mode.Auto)),
-                targetTemperature = required(TargetTemperature(current = 25.celsius)),
-                currentTemperature = required(MeasureTemperature(current = 20.celsius) with TemperatureType.Current),
+                status = required(status),
             )
 
             expectThat(state)
                 .get { get(ThermostatStatus) }
-                .isA<ThermostatStatus>()
+                .isEqualTo(status)
         }
 
         test(name = "Getting target temperature capability from known state succeeds") {
@@ -200,23 +254,26 @@ val ThermostatTest by testSuite(
         }
 
         test(name = "Getting current temperature capability from known state succeeds") {
+            val current = MeasureTemperature(current = 21.celsius) with TemperatureType.Current
             val state = Thermostat.known(
-                currentTemperature = required(MeasureTemperature(current = 21.celsius) with TemperatureType.Current),
+                currentTemperature = required(current),
+                outdoorTemperature = optional(MeasureTemperature(current = 10.celsius) with TemperatureType.Outdoor),
             )
 
             expectThat(state)
                 .get { get(MeasureTemperature with TemperatureType.Current) }
-                .isA<MeasureTemperature>()
+                .isEqualTo(current)
         }
 
         test(name = "Getting outdoor temperature capability from known state succeeds") {
+            val outdoor = MeasureTemperature(current = 10.celsius) with TemperatureType.Outdoor
             val state = Thermostat.known(
-                outdoorTemperature = optional(MeasureTemperature(current = 21.celsius) with TemperatureType.Outdoor),
+                outdoorTemperature = optional(outdoor),
             )
 
             expectThat(state)
                 .get { get(MeasureTemperature with TemperatureType.Outdoor) }
-                .isA<MeasureTemperature>()
+                .isEqualTo(outdoor)
         }
 
         test(name = "Getting outdoor temperature capability from known state returns null if it is not available") {
@@ -301,46 +358,61 @@ val ThermostatTest by testSuite(
     testSuite(
         name = "Updating state",
     ) {
-        test(name = "Updating the on-off capability succeeds") {
+        test(name = "Updating the on-off capability succeeds without changing status") {
             val update = OnOff(current = false)
             val state = Thermostat.known(
                 onOff = required(OnOff(current = true)),
+                status = required(ThermostatStatus(current = ThermostatStatus.Status.Heating)),
             )
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
-                onOff = state.onOff.updateWith(capability = update),
+                onOff = required(update),
             )
 
             expectThat(updated)
                 .isEqualTo(expected)
         }
 
-        test(name = "Updating the thermostat mode capability succeeds") {
+        test(name = "Updating the thermostat mode capability succeeds without changing status") {
             val update = ThermostatMode(current = Mode.Heat)
             val state = Thermostat.known(
                 mode = required(ThermostatMode(current = Mode.Auto)),
+                status = required(ThermostatStatus(current = ThermostatStatus.Status.Cooling)),
             )
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
-                mode = state.mode.updateWith(capability = update),
+                mode = required(update),
             )
 
             expectThat(updated)
                 .isEqualTo(expected)
         }
 
-        test(name = "Updating the target temperature capability succeeds") {
-            val update = TargetTemperature(current = 25.celsius)
+        test(name = "Updating the thermostat status capability succeeds without changing other capabilities") {
+            val update = ThermostatStatus(current = ThermostatStatus.Status.Heating)
+            val state = Thermostat.known(
+                status = required(ThermostatStatus(current = ThermostatStatus.Status.Idle)),
+            )
+
+            val updated = state.updateWith(capability = update)
+
+            expectThat(updated)
+                .isEqualTo(state.copy(status = required(update)))
+        }
+
+        test(name = "Updating the target temperature capability succeeds without changing status") {
+            val update = TargetTemperature(current = 20.celsius)
             val state = Thermostat.known(
                 targetTemperature = required(TargetTemperature(current = 30.celsius)),
+                status = required(ThermostatStatus(current = ThermostatStatus.Status.Heating)),
             )
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
                 temperatures = state.temperatures.copy(
-                    target = state.temperatures.target.updateWith(capability = update),
+                    target = required(update),
                 ),
             )
 
@@ -348,16 +420,17 @@ val ThermostatTest by testSuite(
                 .isEqualTo(expected)
         }
 
-        test(name = "Updating the current temperature capability succeeds") {
-            val update = MeasureTemperature(current = 25.celsius) with TemperatureType.Current
+        test(name = "Updating the current temperature capability succeeds without changing status") {
+            val update = MeasureTemperature(current = 15.celsius) with TemperatureType.Current
             val state = Thermostat.known(
                 currentTemperature = required(MeasureTemperature(current = 30.celsius) with TemperatureType.Current),
+                status = required(ThermostatStatus(current = ThermostatStatus.Status.Idle)),
             )
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
                 temperatures = state.temperatures.copy(
-                    current = state.temperatures.current.updateWith(capability = update),
+                    current = required(update),
                 ),
             )
 
@@ -374,7 +447,7 @@ val ThermostatTest by testSuite(
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
                 temperatures = state.temperatures.copy(
-                    outdoor = state.temperatures.outdoor.updateWith(capability = update),
+                    outdoor = optional(update),
                 ),
             )
 
@@ -391,10 +464,7 @@ val ThermostatTest by testSuite(
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isA<Thermostat.State.Known>()
-                .get(Thermostat.State.Known::temperatures)
-                .get(Thermostat.Temperatures::outdoor)
-                .isA<Capability.Unsupported>()
+                .isEqualTo(state)
         }
 
         test(name = "Updating the measure temperature capability without context fails") {
@@ -413,7 +483,7 @@ val ThermostatTest by testSuite(
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
-                childLock = state.childLock.updateWith(capability = update),
+                childLock = optional(update),
             )
 
             expectThat(updated)
@@ -429,9 +499,7 @@ val ThermostatTest by testSuite(
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isA<Thermostat.State.Known>()
-                .get(Thermostat.State.Known::childLock)
-                .isA<Capability.Unsupported>()
+                .isEqualTo(state)
         }
 
         test(name = "Updating the scheduled mode capability succeeds when it is available") {
@@ -442,7 +510,7 @@ val ThermostatTest by testSuite(
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
-                scheduledMode = state.scheduledMode.updateWith(capability = update),
+                scheduledMode = optional(update),
             )
 
             expectThat(updated)
@@ -458,9 +526,7 @@ val ThermostatTest by testSuite(
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isA<Thermostat.State.Known>()
-                .get(Thermostat.State.Known::scheduledMode)
-                .isA<Capability.Unsupported>()
+                .isEqualTo(state)
         }
 
         test(name = "Updating the window detection capability succeeds when it is available") {
@@ -471,7 +537,7 @@ val ThermostatTest by testSuite(
 
             val updated = state.updateWith(capability = update)
             val expected = state.copy(
-                windowDetection = state.windowDetection.updateWith(capability = update),
+                windowDetection = optional(update),
             )
 
             expectThat(updated)
@@ -487,9 +553,7 @@ val ThermostatTest by testSuite(
             val updated = state.updateWith(capability = update)
 
             expectThat(updated)
-                .isA<Thermostat.State.Known>()
-                .get(Thermostat.State.Known::windowDetection)
-                .isA<Capability.Unsupported>()
+                .isEqualTo(state)
         }
 
         test(name = "Updating an unsupported capability throws an exception") {
@@ -578,6 +642,16 @@ val ThermostatTest by testSuite(
             }
         }
 
+        test(name = "Updating a thermostat status capability with an invalid context fails") {
+            val state = Thermostat.known()
+
+            val update = ThermostatStatus(current = ThermostatStatus.Status.Heating) with Channel(1)
+
+            expectThrows<IllegalStateException> {
+                state.updateWith(capability = update)
+            }
+        }
+
         test(name = "Updating a window detection capability with an invalid context fails") {
             val state = Thermostat.known()
 
@@ -623,6 +697,14 @@ val ThermostatTest by testSuite(
             expectThrows<IllegalArgumentException> {
                 Thermostat.known(
                     scheduledMode = optional(ScheduledMode(current = true) with Channel(1)),
+                )
+            }
+        }
+
+        test(name = "Creating a thermostat with a contextual status capability should fail") {
+            expectThrows<IllegalArgumentException> {
+                Thermostat.known(
+                    status = required(ThermostatStatus(current = ThermostatStatus.Status.Heating) with Channel(1)),
                 )
             }
         }
@@ -676,6 +758,8 @@ val ThermostatTest by testSuite(
 private fun Thermostat.Companion.known(
     onOff: Capability.Required<OnOff> = required(OnOff(current = true)),
     mode: Capability.Required<ThermostatMode> = required(ThermostatMode(current = Mode.Heat)),
+    status: Capability.Required<ThermostatStatus> =
+        required(ThermostatStatus(current = ThermostatStatus.Status.Idle)),
     targetTemperature: Capability.Required<TargetTemperature> = required(TargetTemperature(current = 20.celsius)),
     currentTemperature: Capability.Required<MeasureTemperature> =
         required(MeasureTemperature(current = 23.celsius) with TemperatureType.Current),
@@ -686,6 +770,7 @@ private fun Thermostat.Companion.known(
 ) = Thermostat.State.Known(
     onOff = onOff,
     mode = mode,
+    status = status,
     temperatures = Thermostat.Temperatures(
         target = targetTemperature,
         current = currentTemperature,
