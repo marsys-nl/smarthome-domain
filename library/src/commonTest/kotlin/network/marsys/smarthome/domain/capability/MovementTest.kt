@@ -10,30 +10,25 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 val MovementTest by testSuite(
     name = "Movement capability tests",
 ) {
-    test(name = "Updating the movement capability preserves the context") {
-        val capability = Movement(current = Direction.Idle, context = Example)
+    test(name = "Updating movement should only change its current value") {
+        val capability = Movement(
+            current = Direction.Idle,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = Direction.Closing))
-            .get(Movement::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = Movement(
+                current = Direction.Opening,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the movement capability mutates the value") {
-        val capability = Movement(current = Direction.Idle, context = Example)
-        val updated = capability.updateWith(value = Direction.Opening)
-
-        expectThat(updated)
-            .get(Movement::current)
-            .isEqualTo(Direction.Opening)
-    }
-
-    test(name = "Updating the movement capability does not mutate the original capability") {
-        val capability = Movement(current = Direction.Idle, context = Example)
-        capability.updateWith(value = Direction.Closing)
-
-        expectThat(capability)
-            .get(Movement::current)
-            .isEqualTo(Direction.Idle)
+        expectThat(subject = updated)
+            .with(Movement::current) { isEqualTo(Direction.Opening) }
+            .with(Movement::context) { isEqualTo(Example) }
+            .with(Movement::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Movement capability can be created with default context") {

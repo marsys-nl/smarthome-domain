@@ -9,30 +9,22 @@ import network.marsys.smarthome.domain.unit.gigabytes
 val MeasureDataSizeTest by testSuite(
     name = "Measure data size capability tests",
 ) {
-    test(name = "Updating the measure data size capability preserves the context") {
-        val capability = MeasureDataSize(current = 50.gigabytes, context = Example)
+    test(name = "Updating measure data size should only change its current value") {
+        val capability = MeasureDataSize(
+            current = 50.gigabytes,
+            context = Example,
+        )
 
-        expectThat(capability.updateWith(value = 25.gigabytes))
-            .get(MeasureDataSize::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = MeasureDataSize(
+                current = 25.gigabytes,
+                context = Example,
+            ),
+        )
 
-    test(name = "Updating the measure data size capability mutates the value") {
-        val capability = MeasureDataSize(current = 50.gigabytes, context = Example)
-        val updated = capability.updateWith(value = 25.gigabytes)
-
-        expectThat(updated)
-            .get(MeasureDataSize::current)
-            .isEqualTo(25.gigabytes)
-    }
-
-    test(name = "Updating the measure data size capability does not mutate the original capability") {
-        val capability = MeasureDataSize(current = 50.gigabytes, context = Example)
-        capability.updateWith(value = 25.gigabytes)
-
-        expectThat(capability)
-            .get(MeasureDataSize::current)
-            .isEqualTo(50.gigabytes)
+        expectThat(subject = updated)
+            .with(MeasureDataSize::current) { isEqualTo(25.gigabytes) }
+            .with(MeasureDataSize::context) { isEqualTo(Example) }
     }
 
     test(name = "Measure data size capability can be created with default context") {

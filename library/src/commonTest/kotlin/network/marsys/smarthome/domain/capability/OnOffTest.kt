@@ -4,37 +4,30 @@ import de.infix.testBalloon.framework.core.testSuite
 import dev.nmarsman.expect.api.expectThat
 import dev.nmarsman.expect.assertions.isA
 import dev.nmarsman.expect.assertions.isEqualTo
-import dev.nmarsman.expect.assertions.isFalse
-import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 
 val OnOffTest by testSuite(
     name = "OnOff capability tests",
 ) {
-    test(name = "Updating the on-off capability preserves the context") {
-        val capability = OnOff(current = true, context = Example)
+    test(name = "Updating on-off should only change its current value") {
+        val capability = OnOff(
+            current = true,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = false))
-            .get(OnOff::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = OnOff(
+                current = false,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the on-off capability mutates the value") {
-        val capability = OnOff(current = true, context = Example)
-        val updated = capability.updateWith(value = false)
-
-        expectThat(updated)
-            .get(OnOff::current)
-            .isFalse()
-    }
-
-    test(name = "Updating the on-off capability does not mutate the original capability") {
-        val capability = OnOff(current = true, context = Example)
-        capability.updateWith(value = false)
-
-        expectThat(capability)
-            .get(OnOff::current)
-            .isTrue()
+        expectThat(subject = updated)
+            .with(OnOff::current) { isEqualTo(false) }
+            .with(OnOff::context) { isEqualTo(Example) }
+            .with(OnOff::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "On-off capability can be created with default context") {

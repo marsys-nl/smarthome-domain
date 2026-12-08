@@ -12,30 +12,25 @@ import network.marsys.smarthome.domain.capability.ThermostatMode.Mode
 val ThermostatModeTest by testSuite(
     name = "Thermostat mode capability tests",
 ) {
-    test(name = "Updating the thermostat mode capability preserves the context") {
-        val capability = ThermostatMode(current = Mode.Heat, context = Example)
+    test(name = "Updating scheduled mode should only change its current value") {
+        val capability = ThermostatMode(
+            current = Mode.Heat,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = Mode.Cool))
-            .get(ThermostatMode::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = ThermostatMode(
+                current = Mode.Auto,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the thermostat mode capability mutates the value") {
-        val capability = ThermostatMode(current = Mode.Heat, context = Example)
-        val updated = capability.updateWith(value = Mode.Cool)
-
-        expectThat(updated)
-            .get(ThermostatMode::current)
-            .isEqualTo(Mode.Cool)
-    }
-
-    test(name = "Updating the thermostat mode capability does not mutate the original capability") {
-        val capability = ThermostatMode(current = Mode.Heat, context = Example)
-        capability.updateWith(value = Mode.Cool)
-
-        expectThat(capability)
-            .get(ThermostatMode::current)
-            .isEqualTo(Mode.Heat)
+        expectThat(subject = updated)
+            .with(ThermostatMode::current) { isEqualTo(Mode.Auto) }
+            .with(ThermostatMode::context) { isEqualTo(Example) }
+            .with(ThermostatMode::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Thermostat mode capability can be created with default context") {

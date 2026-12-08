@@ -9,30 +9,22 @@ import network.marsys.smarthome.domain.unit.celsius
 val MeasureTemperatureTest by testSuite(
     name = "Measure temperature capability tests",
 ) {
-    test(name = "Updating the measure temperature capability preserves the context") {
-        val capability = MeasureTemperature(current = 50.celsius, context = Example)
+    test(name = "Updating measure temperature should only change its current value") {
+        val capability = MeasureTemperature(
+            current = 50.celsius,
+            context = Example,
+        )
 
-        expectThat(capability.updateWith(value = 25.celsius))
-            .get(MeasureTemperature::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = MeasureTemperature(
+                current = 25.celsius,
+                context = Example,
+            ),
+        )
 
-    test(name = "Updating the measure temperature capability mutates the value") {
-        val capability = MeasureTemperature(current = 50.celsius, context = Example)
-        val updated = capability.updateWith(value = 25.celsius)
-
-        expectThat(updated)
-            .get(MeasureTemperature::current)
-            .isEqualTo(25.celsius)
-    }
-
-    test(name = "Updating the measure temperature capability does not mutate the original capability") {
-        val capability = MeasureTemperature(current = 50.celsius, context = Example)
-        capability.updateWith(value = 25.celsius)
-
-        expectThat(capability)
-            .get(MeasureTemperature::current)
-            .isEqualTo(50.celsius)
+        expectThat(subject = updated)
+            .with(MeasureTemperature::current) { isEqualTo(25.celsius) }
+            .with(MeasureTemperature::context) { isEqualTo(Example) }
     }
 
     test(name = "Measure temperature capability can be created with default context") {

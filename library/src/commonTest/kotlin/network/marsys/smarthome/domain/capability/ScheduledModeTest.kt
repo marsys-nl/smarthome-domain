@@ -11,30 +11,25 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 val ScheduledModeTest by testSuite(
     name = "Scheduled mode capability tests",
 ) {
-    test(name = "Updating the scheduled mode capability preserves the context") {
-        val capability = ScheduledMode(current = true, context = Example)
+    test(name = "Updating scheduled mode should only change its current value") {
+        val capability = ScheduledMode(
+            current = true,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = false))
-            .get(ScheduledMode::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = ScheduledMode(
+                current = false,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the scheduled mode capability mutates the value") {
-        val capability = ScheduledMode(current = true, context = Example)
-        val updated = capability.updateWith(value = false)
-
-        expectThat(updated)
-            .get(ScheduledMode::current)
-            .isFalse()
-    }
-
-    test(name = "Updating the scheduled mode capability does not mutate the original capability") {
-        val capability = ScheduledMode(current = true, context = Example)
-        capability.updateWith(value = false)
-
-        expectThat(capability)
-            .get(ScheduledMode::current)
-            .isTrue()
+        expectThat(subject = updated)
+            .with(ScheduledMode::current) { isEqualTo(false) }
+            .with(ScheduledMode::context) { isEqualTo(Example) }
+            .with(ScheduledMode::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Scheduled mode capability can be created with default context") {

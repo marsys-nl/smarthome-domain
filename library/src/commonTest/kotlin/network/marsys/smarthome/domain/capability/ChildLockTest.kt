@@ -4,37 +4,30 @@ import de.infix.testBalloon.framework.core.testSuite
 import dev.nmarsman.expect.api.expectThat
 import dev.nmarsman.expect.assertions.isA
 import dev.nmarsman.expect.assertions.isEqualTo
-import dev.nmarsman.expect.assertions.isFalse
-import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.entity.EntityIdentifier
 
 val ChildLockTest by testSuite(
     name = "Child lock capability tests",
 ) {
-    test(name = "Updating the child lock capability preserves the context") {
-        val capability = ChildLock(current = true, context = Example)
+    test(name = "Updating child lock should only change its current value") {
+        val capability = ChildLock(
+            current = true,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = false))
-            .get(ChildLock::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = ChildLock(
+                current = false,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the child lock capability mutates the value") {
-        val capability = ChildLock(current = true, context = Example)
-        val updated = capability.updateWith(value = false)
-
-        expectThat(updated)
-            .get(ChildLock::current)
-            .isFalse()
-    }
-
-    test(name = "Updating the child lock capability does not mutate the original capability") {
-        val capability = ChildLock(current = true, context = Example)
-        capability.updateWith(value = false)
-
-        expectThat(capability)
-            .get(ChildLock::current)
-            .isTrue()
+        expectThat(subject = updated)
+            .with(ChildLock::current) { isEqualTo(false) }
+            .with(ChildLock::context) { isEqualTo(Example) }
+            .with(ChildLock::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Child lock capability can be created with default context") {
