@@ -9,6 +9,12 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
 
     abstract val control: Control
 
+    /**
+     * Matches another capability by comparing the type, context, and current value.
+     * This method is used to determine if two capabilities are equivalent in terms of their
+     * type, context, and current value. It does not consider the control or configuration of
+     * the capabilities.
+     */
     @Suppress("UNCHECKED_CAST")
     fun matches(other: Capability<*, *>): Boolean =
         type == other.type &&
@@ -167,6 +173,20 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         val value: C
 
         val origin: Origin
+
+        /**
+         * Matches another present capability by comparing the type, context, control, and origin.
+         * This method is used to determine if two present capabilities are equivalent in terms of their
+         * type, context, control, and origin. It does, by design, not consider the current value or
+         * configuration of the capabilities.
+         */
+        fun matches(other: Present<*>): Boolean =
+            value.type == other.value.type &&
+                value.context == other.value.context &&
+                value.control == other.value.control &&
+                origin == other.origin &&
+                (value as? ConfigurationAware<*>)?.configuration ==
+                (other.value as? ConfigurationAware<*>)?.configuration
     }
 
     /**
