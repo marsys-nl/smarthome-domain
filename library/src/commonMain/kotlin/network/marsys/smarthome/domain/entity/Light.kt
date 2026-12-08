@@ -24,7 +24,7 @@ data class Light(
             val onOff: Capability.Required<OnOff>,
             val brightness: Capability.Optional<Brightness>,
         ) : State, Entity.State.Known {
-            override val capabilities: Collection<Capability<*, *>> =
+            override val capabilities: Collection<Capability.Present<*>> =
                 capabilitiesOf(
                     brightness,
                     onOff,

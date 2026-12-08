@@ -23,7 +23,7 @@ data class System(
             val memory: Memory,
             val startedAt: StartedAt,
         ) : State, Entity.State.Known {
-            override val capabilities: Collection<Capability<*, *>> =
+            override val capabilities: Collection<Capability.Present<*>> =
                 capabilitiesOf(
                     memory.total,
                     memory.available,

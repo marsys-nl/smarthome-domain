@@ -29,7 +29,7 @@ sealed class Cover : Entity {
         val movement: Capability.Optional<Movement> = Capability.Unsupported,
         val position: Capability.Optional<Position> = Capability.Unsupported,
     ) {
-        val capabilities: Collection<Capability<*, *>> =
+        val capabilities: Collection<Capability.Present<*>> =
             capabilitiesOf(
                 movement,
                 opened,

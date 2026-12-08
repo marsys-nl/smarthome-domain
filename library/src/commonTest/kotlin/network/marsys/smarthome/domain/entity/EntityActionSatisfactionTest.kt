@@ -5,6 +5,7 @@ import dev.nmarsman.expect.api.expectThat
 import dev.nmarsman.expect.assertions.isFalse
 import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.capability.Brightness
+import network.marsys.smarthome.domain.capability.Capability
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
 import network.marsys.smarthome.domain.capability.Movement
@@ -232,6 +233,51 @@ val EntityActionSatisfactionTest by testSuite(
         )
 
         expectThat(action.satisfiedBy(observed = observed))
+            .isFalse()
+    }
+
+    test(name = "Action should be satisfied when the capability matches the requested value") {
+        val action = Brightness.SetBrightness(
+            entity = EntityIdentifier("light.test"),
+            brightness = 75.percent,
+        )
+
+        val state = Light.State.Known(
+            onOff = required(OnOff(current = true)),
+            brightness = optional(Brightness(current = 75.percent)),
+        )
+
+        expectThat(action.satisfiedBy(state = state))
+            .isTrue()
+    }
+
+    test(name = "Action should not be satisfied when the capability does not match the requested value") {
+        val action = Brightness.SetBrightness(
+            entity = EntityIdentifier("light.test"),
+            brightness = 75.percent,
+        )
+
+        val state = Light.State.Known(
+            onOff = required(OnOff(current = true)),
+            brightness = optional(Brightness(current = 50.percent)),
+        )
+
+        expectThat(action.satisfiedBy(state = state))
+            .isFalse()
+    }
+
+    test(name = "Action should not be satisfied when the capability is unsupported") {
+        val action = Brightness.SetBrightness(
+            entity = EntityIdentifier("light.test"),
+            brightness = 75.percent,
+        )
+
+        val state = Light.State.Known(
+            onOff = required(OnOff(current = true)),
+            brightness = Capability.Unsupported,
+        )
+
+        expectThat(action.satisfiedBy(state = state))
             .isFalse()
     }
 }

@@ -22,7 +22,7 @@ data class SmartLock(
         data class Known(
             val onOff: Capability.Required<OnOff>,
         ) : State, Entity.State.Known {
-            override val capabilities: Collection<Capability<*, *>> =
+            override val capabilities: Collection<Capability.Present<*>> =
                 capabilitiesOf(
                     onOff,
                 )

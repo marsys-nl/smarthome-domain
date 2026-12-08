@@ -17,6 +17,7 @@ import network.marsys.smarthome.domain.entity.Cover.Control
 import network.marsys.smarthome.domain.entity.Curtain
 import network.marsys.smarthome.domain.entity.Light
 import network.marsys.smarthome.domain.entity.Shutter
+import network.marsys.smarthome.domain.helper.available
 import network.marsys.smarthome.domain.unit.percent
 
 val CoverTest by testSuite(
@@ -37,7 +38,13 @@ val CoverTest by testSuite(
             )
 
             expectThat(control.capabilities.toSet())
-                .isEqualTo(setOf(opened, movement, position))
+                .isEqualTo(
+                    expected = setOf(
+                        required(opened),
+                        available(movement),
+                        available(position),
+                    ),
+                )
         }
 
         test(name = "Creating control with only required capabilities succeeds") {
@@ -54,7 +61,7 @@ val CoverTest by testSuite(
                 .isA<Capability.Unsupported>()
 
             expectThat(control.capabilities.toSet())
-                .isEqualTo(setOf(opened))
+                .isEqualTo(setOf(required(opened)))
         }
 
         test(name = "Creating control without position succeeds") {
@@ -70,7 +77,12 @@ val CoverTest by testSuite(
                 .isA<Capability.Unsupported>()
 
             expectThat(control.capabilities.toSet())
-                .isEqualTo(setOf(opened, movement))
+                .isEqualTo(
+                    expected = setOf(
+                        required(opened),
+                        available(movement),
+                    ),
+                )
         }
 
         test(name = "Creating control without movement succeeds") {
@@ -89,7 +101,12 @@ val CoverTest by testSuite(
                 .isEqualTo(required(opened))
 
             expectThat(control.capabilities.toSet())
-                .isEqualTo(setOf(opened, position))
+                .isEqualTo(
+                    expected = setOf(
+                        required(opened),
+                        available(position),
+                    ),
+                )
         }
 
         test(name = "Creating control with an invalid opened context fails") {
@@ -149,7 +166,7 @@ val CoverTest by testSuite(
 
             expectThat(state)
                 .get { find(Position) }
-                .isEqualTo(position)
+                .isEqualTo(available(position))
         }
 
         test(name = "Getting position capability from known state returns null when it is not provided") {
@@ -176,7 +193,7 @@ val CoverTest by testSuite(
 
             expectThat(state)
                 .get { get(Opened) }
-                .isEqualTo(opened)
+                .isEqualTo(required(opened))
         }
 
         test(name = "Getting movement capability from known state succeeds") {
@@ -191,7 +208,7 @@ val CoverTest by testSuite(
 
             expectThat(state)
                 .get { get(Movement) }
-                .isEqualTo(movement)
+                .isEqualTo(available(movement))
         }
 
         test(name = "Getting movement capability from known state returns null when it is not provided") {

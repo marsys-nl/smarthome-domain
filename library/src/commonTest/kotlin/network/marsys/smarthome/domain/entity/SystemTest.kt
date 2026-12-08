@@ -67,7 +67,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureLoad) }
-                .isA<MeasureLoad>()
+                .isA<Capability.Present<MeasureLoad>>()
         }
 
         test(name = "Getting 'measure temperature' capability from known state succeeds") {
@@ -75,7 +75,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureTemperature) }
-                .isA<MeasureTemperature>()
+                .isA<Capability.Present<MeasureTemperature>>()
         }
 
         test(name = "Getting 'measure temperature' capability from known state returns null if it is not available") {
@@ -95,7 +95,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureDataSize with System.MemoryType.Total) }
-                .isA<MeasureDataSize>()
+                .isA<Capability.Present<MeasureDataSize>>()
         }
 
         test(name = "Getting 'measure data size' with available memory type context capability from known state succeeds") {
@@ -103,7 +103,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureDataSize with System.MemoryType.Available) }
-                .isA<MeasureDataSize>()
+                .isA<Capability.Present<MeasureDataSize>>()
         }
 
         test(name = "Getting 'measure data size' with swap total memory type context capability from known state succeeds") {
@@ -111,7 +111,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureDataSize with System.MemoryType.SwapTotal) }
-                .isA<MeasureDataSize>()
+                .isA<Capability.Present<MeasureDataSize>>()
         }
 
         test(name = "Getting 'measure data size' with swap available memory type context capability from known state succeeds") {
@@ -119,7 +119,7 @@ val SystemTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureDataSize with System.MemoryType.SwapAvailable) }
-                .isA<MeasureDataSize>()
+                .isA<Capability.Present<MeasureDataSize>>()
         }
 
         test(name = "Getting an unknown capability from system known state returns null") {

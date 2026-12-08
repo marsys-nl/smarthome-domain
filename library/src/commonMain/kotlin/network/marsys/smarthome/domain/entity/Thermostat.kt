@@ -39,7 +39,7 @@ data class Thermostat(
             val windowDetection: Capability.Optional<WindowDetection> = Capability.Unsupported,
             val scheduledMode: Capability.Optional<ScheduledMode> = Capability.Unsupported,
         ) : State, Entity.State.Known {
-            override val capabilities: Collection<Capability<*, *>> =
+            override val capabilities: Collection<Capability.Present<*>> =
                 capabilitiesOf(
                     childLock,
                     mode,
