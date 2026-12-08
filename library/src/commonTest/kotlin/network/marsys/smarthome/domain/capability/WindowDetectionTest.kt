@@ -11,30 +11,25 @@ import network.marsys.smarthome.domain.entity.EntityIdentifier
 val WindowDetectionTest by testSuite(
     name = "Window detection capability tests",
 ) {
-    test(name = "Updating the window detection capability preserves the context") {
-        val capability = WindowDetection(current = true, context = Example)
+    test(name = "Updating window detection should only change its current value") {
+        val capability = WindowDetection(
+            current = true,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = false))
-            .get(WindowDetection::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = WindowDetection(
+                current = false,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the window detection capability mutates the value") {
-        val capability = WindowDetection(current = true, context = Example)
-        val updated = capability.updateWith(value = false)
-
-        expectThat(updated)
-            .get(WindowDetection::current)
-            .isFalse()
-    }
-
-    test(name = "Updating the window detection capability does not mutate the original capability") {
-        val capability = WindowDetection(current = true, context = Example)
-        capability.updateWith(value = false)
-
-        expectThat(capability)
-            .get(WindowDetection::current)
-            .isTrue()
+        expectThat(subject = updated)
+            .with(WindowDetection::current) { isEqualTo(false) }
+            .with(WindowDetection::context) { isEqualTo(Example) }
+            .with(WindowDetection::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Window detection capability can be created with default context") {

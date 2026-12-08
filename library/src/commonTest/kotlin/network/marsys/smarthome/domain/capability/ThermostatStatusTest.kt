@@ -14,30 +14,25 @@ import network.marsys.smarthome.domain.unit.celsius
 val ThermostatStatusTest by testSuite(
     name = "Thermostat status capability tests",
 ) {
-    test(name = "Updating the thermostat status capability preserves the context") {
-        val capability = ThermostatStatus(current = Status.Idle, context = Example)
+    test(name = "Updating scheduled mode should only change its current value") {
+        val capability = ThermostatStatus(
+            current = Status.Idle,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = Status.Heating))
-            .get(ThermostatStatus::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = ThermostatStatus(
+                current = Status.Off,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the thermostat status capability mutates the value") {
-        val capability = ThermostatStatus(current = Status.Idle, context = Example)
-        val updated = capability.updateWith(value = Status.Heating)
-
-        expectThat(updated)
-            .get(ThermostatStatus::current)
-            .isEqualTo(Status.Heating)
-    }
-
-    test(name = "Updating the thermostat status capability does not mutate the original capability") {
-        val capability = ThermostatStatus(current = Status.Off, context = Example)
-        capability.updateWith(value = Status.Heating)
-
-        expectThat(capability)
-            .get(ThermostatStatus::current)
-            .isEqualTo(Status.Off)
+        expectThat(subject = updated)
+            .with(ThermostatStatus::current) { isEqualTo(Status.Off) }
+            .with(ThermostatStatus::context) { isEqualTo(Example) }
+            .with(ThermostatStatus::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Thermostat status capability can be created with default context") {

@@ -14,30 +14,25 @@ import network.marsys.smarthome.domain.unit.percent
 val BrightnessTest by testSuite(
     name = "Brightness capability tests",
 ) {
-    test(name = "Updating the brightness capability preserves the context") {
-        val capability = Brightness(current = 50.percent, context = Example)
+    test(name = "Updating brightness should only change its current value") {
+        val capability = Brightness(
+            current = 50.percent,
+            context = Example,
+            control = Capability.Control.ReadOnly,
+        )
 
-        expectThat(capability.updateWith(value = 25.percent))
-            .get(Brightness::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = Brightness(
+                current = 25.percent,
+                context = Example,
+                control = Capability.Control.Controllable,
+            ),
+        )
 
-    test(name = "Updating the brightness capability mutates the value") {
-        val capability = Brightness(current = 50.percent, context = Example)
-        val updated = capability.updateWith(value = 25.percent)
-
-        expectThat(updated)
-            .get(Brightness::current)
-            .isEqualTo(25.percent)
-    }
-
-    test(name = "Updating the brightness capability does not mutate the original capability") {
-        val capability = Brightness(current = 50.percent, context = Example)
-        capability.updateWith(value = 25.percent)
-
-        expectThat(capability)
-            .get(Brightness::current)
-            .isEqualTo(50.percent)
+        expectThat(subject = updated)
+            .with(Brightness::current) { isEqualTo(25.percent) }
+            .with(Brightness::context) { isEqualTo(Example) }
+            .with(Brightness::control) { isEqualTo(Capability.Control.ReadOnly) }
     }
 
     test(name = "Brightness capability can be created with default context") {

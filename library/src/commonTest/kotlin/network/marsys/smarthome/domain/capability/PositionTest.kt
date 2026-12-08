@@ -9,30 +9,22 @@ import network.marsys.smarthome.domain.unit.percent
 val PositionTest by testSuite(
     name = "Position capability tests",
 ) {
-    test(name = "Updating the position capability preserves the context") {
-        val capability = Position(current = 50.percent, context = Example)
+    test(name = "Updating position should only change its current value") {
+        val capability = Position(
+            current = 50.percent,
+            context = Example,
+        )
 
-        expectThat(capability.updateWith(value = 25.percent))
-            .get(Position::context)
-            .isA<Example>()
-    }
+        val updated = capability.updateWith(
+            capability = Position(
+                current = 25.percent,
+                context = Example,
+            ),
+        )
 
-    test(name = "Updating the position capability mutates the value") {
-        val capability = Position(current = 50.percent, context = Example)
-        val updated = capability.updateWith(value = 25.percent)
-
-        expectThat(updated)
-            .get(Position::current)
-            .isEqualTo(25.percent)
-    }
-
-    test(name = "Updating the position capability does not mutate the original capability") {
-        val capability = Position(current = 50.percent, context = Example)
-        capability.updateWith(value = 25.percent)
-
-        expectThat(capability)
-            .get(Position::current)
-            .isEqualTo(50.percent)
+        expectThat(subject = updated)
+            .with(Position::current) { isEqualTo(25.percent) }
+            .with(Position::context) { isEqualTo(Example) }
     }
 
     test(name = "Position capability can be created with default context") {

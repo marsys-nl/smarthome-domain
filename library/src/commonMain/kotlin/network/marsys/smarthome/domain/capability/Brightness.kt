@@ -54,9 +54,11 @@ data class Brightness private constructor(
         operator fun invoke(
             current: Quantity<Dimension.Ratio>,
             context: Context = Context.Empty,
+            control: Control = Control.Controllable,
         ) = Brightness(
             current = normalize(current),
             context = context,
+            control = control,
         )
 
         private fun normalize(quantity: Quantity<Dimension.Ratio>): Quantity<Dimension.Ratio> {

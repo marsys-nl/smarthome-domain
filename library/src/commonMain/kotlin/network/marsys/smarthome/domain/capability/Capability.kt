@@ -24,13 +24,26 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     open fun matches(other: T): Boolean =
         current == other
 
+    internal fun updateWith(capability: Capability<*, *>): S {
+        require(type == capability.type) {
+            "Cannot update capability of type '$type' with capability of type '${capability.type}'."
+        }
+
+        require(context == capability.context) {
+            "Cannot update capability with context '$context' with capability of context '${capability.context}'."
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        return updateWith(
+            value = capability.current as T,
+            context = capability.context,
+        )
+    }
+
     protected abstract fun updateWith(
         value: T,
         context: Context,
     ): S
-
-    fun updateWith(value: T): S =
-        updateWith(value = value, context = context)
 
     infix fun with(context: Context): S =
         updateWith(value = current, context = this.context + context)
@@ -196,8 +209,8 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         override val value: C,
         override val origin: Origin = Origin.Reported,
     ) : Constraint<C>, Present<C> {
-        fun updateWith(capability: @UnsafeVariance C): Required<C> =
-            copy(value = capability)
+        fun updateWith(capability: C): Required<C> =
+            copy(value = value.updateCurrentWith(capability = capability))
     }
 
     /**
@@ -224,9 +237,8 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
         override val value: C,
         override val origin: Origin = Origin.Reported,
     ) : Optional<C>(), Present<C> {
-        @Suppress("UNCHECKED_CAST")
         internal fun update(capability: Capability<*, *>): Available<C> =
-            copy(value = capability as C)
+            copy(value = value.updateCurrentWith(capability = capability))
     }
 
     companion object {
@@ -287,6 +299,10 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
 
 infix fun <C : Capability<*, *>> Capability.Type<C>.with(context: Capability.Context): Capability.Query<C> =
     Capability.Query(type = this, context = context)
+
+@Suppress("UNCHECKED_CAST")
+private fun <C : Capability<*, *>> C.updateCurrentWith(capability: Capability<*, *>): C =
+    updateWith(capability = capability) as C
 
 internal fun Capability.Constraint<*>.require(expected: Capability.Context) {
     if (this is Capability.Present<*>) {
