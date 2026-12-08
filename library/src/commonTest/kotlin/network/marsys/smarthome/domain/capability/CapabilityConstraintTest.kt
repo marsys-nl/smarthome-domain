@@ -3,9 +3,13 @@ package network.marsys.smarthome.domain.capability
 import de.infix.testBalloon.framework.core.testSuite
 import dev.nmarsman.expect.api.expectThat
 import dev.nmarsman.expect.assertions.isA
+import dev.nmarsman.expect.assertions.isEqualTo
 import dev.nmarsman.expect.assertions.isFalse
+import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.capability.Capability.Companion.optional
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
+import network.marsys.smarthome.domain.helper.available
+import network.marsys.smarthome.domain.unit.percent
 
 val CapabilityConstraintTests by testSuite(
     name = "Capability constraint tests",
@@ -66,5 +70,27 @@ val CapabilityConstraintTests by testSuite(
         expectThat(optional(null))
             .isA<Capability.Optional<*>>()
             .isA<Capability.Unsupported>()
+    }
+
+    testSuite(
+        name = "Accessing the current value of a present capability",
+    ) {
+        test(name = "Required capability should expose its current value") {
+            val capability = required(
+                value = OnOff(current = true),
+            )
+
+            expectThat(capability.current)
+                .isTrue()
+        }
+
+        test(name = "Available capability should expose its current value") {
+            val capability = available(
+                value = Brightness(current = 75.percent),
+            )
+
+            expectThat(capability.current)
+                .isEqualTo(75.percent)
+        }
     }
 }

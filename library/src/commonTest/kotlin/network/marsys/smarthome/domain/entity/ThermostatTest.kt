@@ -28,6 +28,7 @@ import network.marsys.smarthome.domain.capability.ThermostatStatus
 import network.marsys.smarthome.domain.capability.WindowDetection
 import network.marsys.smarthome.domain.capability.with
 import network.marsys.smarthome.domain.entity.Thermostat.TemperatureType
+import network.marsys.smarthome.domain.helper.available
 import network.marsys.smarthome.domain.unit.celsius
 import network.marsys.smarthome.domain.unit.gigabytes
 import network.marsys.smarthome.domain.unit.percent
@@ -121,7 +122,15 @@ val ThermostatTest by testSuite(
             .isA<Capability.Unsupported>()
 
         expectThat(state.capabilities.toSet())
-            .isEqualTo(setOf(onOff, mode, status, target, current))
+            .isEqualTo(
+                expected = setOf(
+                    required(onOff),
+                    required(mode),
+                    required(status),
+                    required(target),
+                    required(current),
+                ),
+            )
     }
 
     testSuite(
@@ -219,7 +228,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(OnOff) }
-                .isA<OnOff>()
+                .isA<Capability.Present<OnOff>>()
         }
 
         test(name = "Getting thermostat mode capability from known state succeeds") {
@@ -229,7 +238,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(ThermostatMode) }
-                .isA<ThermostatMode>()
+                .isA<Capability.Present<ThermostatMode>>()
         }
 
         test(name = "Getting thermostat status capability from known state succeeds") {
@@ -240,7 +249,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(ThermostatStatus) }
-                .isEqualTo(status)
+                .isEqualTo(required(status))
         }
 
         test(name = "Getting target temperature capability from known state succeeds") {
@@ -250,7 +259,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(TargetTemperature) }
-                .isA<TargetTemperature>()
+                .isA<Capability.Present<TargetTemperature>>()
         }
 
         test(name = "Getting current temperature capability from known state succeeds") {
@@ -262,7 +271,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureTemperature with TemperatureType.Current) }
-                .isEqualTo(current)
+                .isEqualTo(required(current))
         }
 
         test(name = "Getting outdoor temperature capability from known state succeeds") {
@@ -273,7 +282,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(MeasureTemperature with TemperatureType.Outdoor) }
-                .isEqualTo(outdoor)
+                .isEqualTo(available(outdoor))
         }
 
         test(name = "Getting outdoor temperature capability from known state returns null if it is not available") {
@@ -293,7 +302,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(ChildLock) }
-                .isA<ChildLock>()
+                .isA<Capability.Present<ChildLock>>()
         }
 
         test(name = "Getting child lock capability from known state returns null if it is not available") {
@@ -313,7 +322,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(ScheduledMode) }
-                .isA<ScheduledMode>()
+                .isA<Capability.Present<ScheduledMode>>()
         }
 
         test(name = "Getting scheduled mode capability from known state returns null if it is not available") {
@@ -333,7 +342,7 @@ val ThermostatTest by testSuite(
 
             expectThat(state)
                 .get { get(WindowDetection) }
-                .isA<WindowDetection>()
+                .isA<Capability.Present<WindowDetection>>()
         }
 
         test(name = "Getting window detection capability from known state returns null if it is not available") {

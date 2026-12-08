@@ -118,7 +118,7 @@ val LightTest by testSuite(
 
             expectThat(state)
                 .get { get(OnOff) }
-                .isA<OnOff>()
+                .isA<Capability.Present<OnOff>>()
         }
 
         test(name = "Getting brightness capability from known state returns the capability when it is provided") {
@@ -129,7 +129,7 @@ val LightTest by testSuite(
 
             expectThat(state)
                 .get { get(Brightness) }
-                .isA<Brightness>()
+                .isA<Capability.Present<Brightness>>()
         }
 
         test(name = "Getting brightness capability from known state returns null when it is not provided") {

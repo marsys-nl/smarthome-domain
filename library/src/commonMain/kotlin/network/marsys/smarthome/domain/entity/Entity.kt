@@ -16,13 +16,13 @@ sealed interface Entity {
         get() = null
 
     sealed interface State {
-        fun find(query: Capability.Query<*>): Capability<*, *>?
+        fun find(query: Capability.Query<*>): Capability.Present<*>?
         fun updateWith(capability: Capability<*, *>): State
 
         sealed interface Known : State {
-            val capabilities: Collection<Capability<*, *>>
+            val capabilities: Collection<Capability.Present<*>>
 
-            override fun find(query: Capability.Query<*>): Capability<*, *>? = capabilities
+            override fun find(query: Capability.Query<*>): Capability.Present<*>? = capabilities
                 .firstOrNull {
                     it.type == query.type &&
                         it.context == query.context
@@ -30,13 +30,13 @@ sealed interface Entity {
         }
 
         sealed interface Unknown : State {
-            override fun find(query: Capability.Query<*>): Capability<*, *>? = null
+            override fun find(query: Capability.Query<*>): Capability.Present<*>? = null
             override fun updateWith(capability: Capability<*, *>): State = this
         }
 
         @Suppress("UNCHECKED_CAST")
-        fun <C : Capability<*, *>> get(query: Capability.Query<C>): C? =
-            find(query = query) as? C
+        fun <C : Capability<*, *>> get(query: Capability.Query<C>): Capability.Present<C>? =
+            find(query = query) as Capability.Present<C>?
     }
 
     /*

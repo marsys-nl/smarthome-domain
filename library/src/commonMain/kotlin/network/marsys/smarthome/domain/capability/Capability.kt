@@ -187,6 +187,15 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
 
         val origin: Origin
 
+        val context: Context
+            get() = value.context
+
+        val control: Control
+            get() = value.control
+
+        val type: Type<*>
+            get() = value.type
+
         /**
          * Matches another present capability by comparing the type, context, control, and origin.
          * This method is used to determine if two present capabilities are equivalent in terms of their
@@ -194,9 +203,9 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
          * configuration of the capabilities.
          */
         fun matches(other: Present<*>): Boolean =
-            value.type == other.value.type &&
-                value.context == other.value.context &&
-                value.control == other.value.control &&
+            type == other.type &&
+                context == other.context &&
+                control == other.control &&
                 origin == other.origin &&
                 (value as? ConfigurationAware<*>)?.configuration ==
                 (other.value as? ConfigurationAware<*>)?.configuration
@@ -297,6 +306,13 @@ sealed class Capability<T : Any, S : Capability<T, S>> {
     }
 }
 
+/*
+ * Extensions
+ */
+
+val <T : Any, C : Capability<T, C>> Capability.Present<C>.current: T
+    get() = value.current
+
 infix fun <C : Capability<*, *>> Capability.Type<C>.with(context: Capability.Context): Capability.Query<C> =
     Capability.Query(type = this, context = context)
 
@@ -306,14 +322,17 @@ private fun <C : Capability<*, *>> C.updateCurrentWith(capability: Capability<*,
 
 internal fun Capability.Constraint<*>.require(expected: Capability.Context) {
     if (this is Capability.Present<*>) {
-        require(value.context == expected) {
-            "Capability '${value.type}' requires context '$expected', " +
-                "but received '${value.context}'."
+        require(context == expected) {
+            "Capability '${type}' requires context '$expected', " +
+                "but received '${context}'."
         }
     }
 }
 
-internal fun capabilitiesOf(vararg capabilities: Capability.Constraint<*>): List<Capability<*, *>> =
+/*
+ * Utility / helper functions
+ */
+
+internal fun capabilitiesOf(vararg capabilities: Capability.Constraint<*>): List<Capability.Present<*>> =
     capabilities
         .filterIsInstance<Capability.Present<*>>()
-        .map { it.value }

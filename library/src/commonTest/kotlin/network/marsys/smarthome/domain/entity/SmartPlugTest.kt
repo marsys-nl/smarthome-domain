@@ -11,6 +11,7 @@ import dev.nmarsman.expect.assertions.isNull
 import dev.nmarsman.expect.assertions.isTrue
 import network.marsys.smarthome.domain.TranslationKey
 import network.marsys.smarthome.domain.capability.Brightness
+import network.marsys.smarthome.domain.capability.Capability
 import network.marsys.smarthome.domain.capability.Capability.Companion.required
 import network.marsys.smarthome.domain.capability.Channel
 import network.marsys.smarthome.domain.capability.MeasureLoad
@@ -113,7 +114,7 @@ val SmartPlugTest by testSuite(
 
             expectThat(state)
                 .get { get(OnOff) }
-                .isA<OnOff>()
+                .isA<Capability.Present<OnOff>>()
         }
 
         test(name = "Getting an unknown capability from known state returns null") {

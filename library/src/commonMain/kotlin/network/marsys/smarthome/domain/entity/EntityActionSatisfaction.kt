@@ -29,6 +29,10 @@ private fun <T : Any, S : Capability<T, S>> Capability.Action.SetValue<T, S>.sat
 
 private fun <T : Any, S : Capability<T, S>> Capability.Action.SetValue<T, S>.satisfiedBy(
     state: Entity.State,
-): Boolean =
-    state.get(query = type with context)
-        ?.matches(other = value) == true
+): Boolean {
+    val capability = state.get(query = type with context)
+        ?: return false
+
+    return capability.value
+        .matches(other = value)
+}

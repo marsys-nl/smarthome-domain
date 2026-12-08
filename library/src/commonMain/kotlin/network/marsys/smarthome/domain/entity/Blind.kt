@@ -24,7 +24,7 @@ data class Blind(
         data class Known(
             override val control: Control,
         ) : State, Cover.State.Known {
-            override val capabilities: Collection<Capability<*, *>> =
+            override val capabilities: Collection<Capability.Present<*>> =
                 control.capabilities
 
             override fun updateWith(capability: Capability<*, *>): Entity.State.Known =
