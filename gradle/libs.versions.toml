@@ -1,5 +1,5 @@
 [versions]
-smarthome-domain = "2026.12.2-SNAPSHOT"
+smarthome-domain = "2026.12.4-SNAPSHOT"
 
 detekt = "2.0.0-alpha.8"
 
